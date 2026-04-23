@@ -548,9 +548,9 @@ processResources {
 
 === Potential breaking changes
 
-==== Upgrade to Kotlin 2.3.21
+==== Upgrade to Kotlin 2.4.0-Beta2
 
-The embedded Kotlin has been upgraded from 2.3.20 to link:https://github.com/JetBrains/kotlin/releases/tag/v2.3.21[Kotlin 2.3.21].
+The embedded Kotlin has been upgraded from 2.3.20 to link:https://github.com/JetBrains/kotlin/releases/tag/v2.4.0-Beta2[Kotlin 2.4.0-Beta2].
 
 [[kotlin_dsl_delegated_properties]]
 ==== Deprecation of Kotlin DSL delegated properties
@@ -726,7 +726,7 @@ Since the previous version was 4.0.29, the link:https://groovy-lang.org/changelo
 [[v9_upgrade_to_kotlin_2_3_20]]
 ==== Upgrade to Kotlin 2.3.20
 
-The embedded Kotlin has been upgraded from 2.3.10 to link:https://github.com/JetBrains/kotlin/releases/tag/v2.4.0-Beta1[Kotlin 2.4.0-Beta1].
+The embedded Kotlin has been upgraded from 2.3.10 to link:https://github.com/JetBrains/kotlin/releases/tag/v2.4.0-Beta2[Kotlin 2.4.0-Beta2].
 
 [[v9_plugins_requested_by_precompiled_settings_plugins_validated]]
 ==== Plugins requested by precompiled settings plugins are now validated at compile time
