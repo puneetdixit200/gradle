@@ -158,7 +158,6 @@ public abstract class Groovydoc extends SourceTask {
      * @return The directory to generate the documentation into
      */
     @Internal
-    @Nullable
     public File getDestinationDir() {
         return getDestinationDirectory().getAsFile().getOrNull();
     }
@@ -166,7 +165,7 @@ public abstract class Groovydoc extends SourceTask {
     /**
      * Sets the directory to generate the documentation into.
      */
-    public void setDestinationDir(@Nullable File destinationDir) {
+    public void setDestinationDir(File destinationDir) {
         getDestinationDirectory().set(destinationDir);
     }
 

@@ -30,7 +30,6 @@ import org.gradle.api.tasks.UntrackedTask;
 import org.gradle.internal.instrumentation.api.annotations.NotToBeReplacedByLazyProperty;
 import org.gradle.internal.serialization.Cached;
 import org.gradle.internal.serialization.Transient;
-import org.jspecify.annotations.Nullable;
 
 import javax.inject.Inject;
 import java.io.File;
@@ -81,7 +80,6 @@ public abstract class GenerateMavenPom extends DefaultTask {
      * The file the POM will be written to.
      */
     @Internal
-    @Nullable
     public File getDestination() {
         return getDestinationFile().getAsFile().getOrNull();
     }

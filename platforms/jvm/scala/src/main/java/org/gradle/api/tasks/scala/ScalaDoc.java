@@ -72,7 +72,6 @@ public abstract class ScalaDoc extends SourceTask {
      * Returns the directory to generate the API documentation into.
      */
     @Internal
-    @Nullable
     public File getDestinationDir() {
         return getDestinationDirectory().getAsFile().getOrNull();
     }
@@ -80,7 +79,7 @@ public abstract class ScalaDoc extends SourceTask {
     /**
      * Sets the directory to generate the API documentation into.
      */
-    public void setDestinationDir(@Nullable File destinationDir) {
+    public void setDestinationDir(File destinationDir) {
         getDestinationDirectory().set(destinationDir);
     }
 

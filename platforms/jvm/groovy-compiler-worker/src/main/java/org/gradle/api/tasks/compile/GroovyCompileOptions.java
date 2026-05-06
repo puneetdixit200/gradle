@@ -272,7 +272,6 @@ public abstract class GroovyCompileOptions implements Serializable {
      * compilation. Defaults to {@code null}, in which case a temporary directory will be used.
      */
     @Internal
-    @Nullable
     public File getStubDir() {
         return getStubDirectory().getAsFile().getOrNull();
     }
@@ -280,7 +279,7 @@ public abstract class GroovyCompileOptions implements Serializable {
     /**
      * Sets the directory where Java stubs for Groovy classes will be stored during Java/Groovy joint compilation.
      */
-    public void setStubDir(@Nullable File stubDir) {
+    public void setStubDir(File stubDir) {
         getStubDirectory().set(stubDir);
     }
 

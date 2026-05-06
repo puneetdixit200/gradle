@@ -31,7 +31,6 @@ import org.gradle.internal.file.PathToFileResolver;
 import org.gradle.internal.instrumentation.api.annotations.NotToBeReplacedByLazyProperty;
 import org.gradle.internal.serialization.Cached;
 import org.gradle.internal.serialization.Transient;
-import org.jspecify.annotations.Nullable;
 
 import javax.inject.Inject;
 import java.io.File;
@@ -81,7 +80,6 @@ public abstract class GenerateIvyDescriptor extends DefaultTask {
      * The file the descriptor will be written to.
      */
     @Internal
-    @Nullable
     public File getDestination() {
         return getDestinationFile().getAsFile().getOrNull();
     }
