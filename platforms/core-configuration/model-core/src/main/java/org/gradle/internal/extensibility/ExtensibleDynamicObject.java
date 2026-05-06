@@ -73,6 +73,83 @@ public class ExtensibleDynamicObject extends AbstractDynamicObject implements Hi
     @Nullable
     private HierarchicalDynamicObject parent;
     private boolean failOnParentAccess;
+    // Thread safety: only accessed while the project lock is held during configuration.
+    // Callers are expected to set/clear this around a single lookup using try/finally.
+    @Nullable
+    private CallerContext callerContext;
+
+    /**
+     * Describes how a property/method lookup was initiated, used to annotate the parent-walk
+     * deprecation and the Isolated Projects violation messages with caller-specific detail.
+     *
+     * <p>External callers set the context on the {@link ExtensibleDynamicObject} of the project
+     * (or script) issuing the lookup via {@link #setCallerContext(CallerContext)} immediately
+     * before invoking a lookup method, and clear it in a {@code finally} block. Lookups that
+     * walk into the parent read the most recently set context off the referrer's dynamic object
+     * to enrich their messages.
+     */
+    public abstract static class CallerContext {
+        private CallerContext() {}
+
+        public abstract boolean isExplicitApiCall();
+
+        /**
+         * The API method name (e.g. {@code "property()"}, {@code "findProperty()"}, or
+         * {@code "val ... by project"}). Only valid for explicit API calls.
+         */
+        public abstract String apiName();
+
+        /**
+         * Holder class to avoid initialization-order surprises between the outer class and its
+         * private subclasses.
+         */
+        public static final class Instances {
+            /** {@code project.property("foo")}. */
+            public static final CallerContext PROPERTY = new ExplicitApiCall("property()");
+            /** {@code project.findProperty("foo")}. */
+            public static final CallerContext FIND_PROPERTY = new ExplicitApiCall("findProperty()");
+            /** {@code project.hasProperty("foo")}. */
+            public static final CallerContext HAS_PROPERTY = new ExplicitApiCall("hasProperty()");
+            /** {@code project.getProperty("foo")}. */
+            public static final CallerContext GET_PROPERTY = new ExplicitApiCall("getProperty()");
+            /** Kotlin DSL {@code val foo by project} property delegation. */
+            public static final CallerContext KOTLIN_DELEGATION = new ExplicitApiCall("val ... by project");
+            /** Implicit reference in a Groovy build script (e.g. bare {@code foo} or {@code foo()}). */
+            public static final CallerContext BUILD_SCRIPT = new BuildScriptAccess();
+
+            private Instances() {}
+        }
+
+        private static final class ExplicitApiCall extends CallerContext {
+            private final String api;
+
+            ExplicitApiCall(String api) {
+                this.api = api;
+            }
+
+            @Override
+            public boolean isExplicitApiCall() {
+                return true;
+            }
+
+            @Override
+            public String apiName() {
+                return api;
+            }
+        }
+
+        private static final class BuildScriptAccess extends CallerContext {
+            @Override
+            public boolean isExplicitApiCall() {
+                return false;
+            }
+
+            @Override
+            public String apiName() {
+                throw new UnsupportedOperationException();
+            }
+        }
+    }
 
     public ExtensibleDynamicObject(Object delegate, Class<?> publicType, InstanceGenerator instanceGenerator) {
         this(delegate, new BeanDynamicObject(delegate, publicType), new DefaultExtensionContainer(instanceGenerator));
@@ -148,6 +225,26 @@ public class ExtensibleDynamicObject extends AbstractDynamicObject implements Hi
     public void setFailOnParentAccess(boolean failOnParentAccess) {
         this.failOnParentAccess = failOnParentAccess;
     }
+
+    /**
+     * Returns the {@link CallerContext} most recently set on this dynamic object via
+     * {@link #setCallerContext(CallerContext)}, or {@code null} if none is currently active.
+     * Used by the Isolated Projects cross-project tracker to enrich its violation message with
+     * caller-specific detail when a lookup walks into the parent.
+     */
+    @Nullable
+    public CallerContext getCallerContext() {
+        return callerContext;
+    }
+
+    /**
+     * Sets the {@link CallerContext} for the next property/method lookup. Callers must clear
+     * the context (set to {@code null}) in a {@code finally} block after the lookup completes.
+     */
+    public void setCallerContext(@Nullable CallerContext callerContext) {
+        this.callerContext = callerContext;
+    }
+
 
     public ExtensionContainer getExtensions() {
         return extensionContainer;
@@ -298,17 +395,33 @@ public class ExtensibleDynamicObject extends AbstractDynamicObject implements Hi
                     + ", or unset the org.gradle.internal.fail-on-parent-property-lookup system property."
             );
         }
-        DeprecationLogger.deprecateAction("Implicitly resolving " + pluralize(memberKind) + " in the project hierarchy")
-            .withContext(capitalize(memberKind) + " '" + memberName + "' was not declared in " + getDisplayName()
-                + " and was resolved from " + resolvedParent.getDisplayName() + ".")
+        DeprecationLogger.deprecateAction(buildDeprecationSummary(memberKind))
+            .withContext(buildDeprecationContext(memberKind, memberName, resolvedParent))
             .willBecomeAnErrorInGradle10()
             .withUpgradeGuideSection(9, "deprecated_accessing_parent_project_properties")
             .nagUser();
     }
 
+    private String buildDeprecationSummary(String memberKind) {
+        if (callerContext != null && callerContext.isExplicitApiCall()) {
+            return "Calling '" + callerContext.apiName() + "' to retrieve " + memberKind + " from the project hierarchy";
+        }
+        return "Implicitly resolving " + pluralize(memberKind) + " in the project hierarchy";
+    }
+
+    private String buildDeprecationContext(String memberKind, String memberName, DynamicObject resolvedParent) {
+        if (callerContext != null && callerContext.isExplicitApiCall()) {
+            return "Tried to query " + resolvedParent.getDisplayName()
+                + " for " + memberKind + " '" + memberName + "' from " + getDisplayName() + ".";
+        }
+        return capitalize(memberKind) + " '" + memberName + "' was not declared in " + getDisplayName()
+            + " and was resolved from " + resolvedParent.getDisplayName() + ".";
+    }
+
     private static String pluralize(String memberKind) {
         return "property".equals(memberKind) ? "properties" : memberKind + "s";
     }
+
 
     @Override
     public DynamicInvokeResult tryInvokeMethod(String name, @Nullable Object... arguments) {

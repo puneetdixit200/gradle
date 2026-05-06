@@ -81,10 +81,20 @@ class ParentPropertyLookupFailOnAccessIntegrationTest extends AbstractIntegratio
             println hasProperty('foo')
             println fooMethod()
         """)
-        5.times {
+        // `println foo`, `getProperty('foo')`, `hasProperty('foo')` reach the dynamic-object path
+        // without explicit caller context, so they emit the implicit-access message.
+        3.times {
             executer.expectDocumentedDeprecationWarning("Implicitly resolving properties in the project hierarchy has been deprecated. " +
                 "This will fail with an error in Gradle 10. " +
                 "Property 'foo' was not declared in project ':child' and was resolved from root project 'root'. " +
+                "Consult the upgrading guide for further information: " +
+                "https://docs.gradle.org/current/userguide/upgrading_version_9.html#deprecated_accessing_parent_project_properties")
+        }
+        // `findProperty('foo')` and `property('foo')` are wired with explicit caller context.
+        ['findProperty', 'property'].each { api ->
+            executer.expectDocumentedDeprecationWarning("Calling '${api}()' to retrieve property from the project hierarchy has been deprecated. " +
+                "This will fail with an error in Gradle 10. " +
+                "Tried to query root project 'root' for property 'foo' from project ':child'. " +
                 "Consult the upgrading guide for further information: " +
                 "https://docs.gradle.org/current/userguide/upgrading_version_9.html#deprecated_accessing_parent_project_properties")
         }

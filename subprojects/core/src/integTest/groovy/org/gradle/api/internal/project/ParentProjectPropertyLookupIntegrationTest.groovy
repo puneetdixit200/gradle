@@ -23,17 +23,28 @@ import org.gradle.test.preconditions.TestExecutionPreconditions
 @Requires(value = TestExecutionPreconditions.NotIsolatedProjects, reason = "Under Isolated Projects, parent-project lookup is disabled entirely (see IsolatedProjectsAccessFromGroovyDslIntegrationTest); no deprecation fires")
 class ParentProjectPropertyLookupIntegrationTest extends AbstractIntegrationSpec {
 
-    private static final String PROPERTY_DEPRECATION = "Implicitly resolving properties in the project hierarchy has been deprecated. " +
-        "This will fail with an error in Gradle 10. " +
-        "Property 'foo' was not declared in project ':a' and was resolved from root project 'root'. " +
-        "Consult the upgrading guide for further information: " +
-        "https://docs.gradle.org/current/userguide/upgrading_version_9.html#deprecated_accessing_parent_project_properties"
+    private static final String DEPRECATION_DOC_URL = "https://docs.gradle.org/current/userguide/upgrading_version_9.html#deprecated_accessing_parent_project_properties"
 
-    private static final String METHOD_DEPRECATION = "Implicitly resolving methods in the project hierarchy has been deprecated. " +
-        "This will fail with an error in Gradle 10. " +
-        "Method 'someMethod' was not declared in project ':a' and was resolved from root project 'root'. " +
-        "Consult the upgrading guide for further information: " +
-        "https://docs.gradle.org/current/userguide/upgrading_version_9.html#deprecated_accessing_parent_project_properties"
+    private static String implicitPropertyDeprecation(String name) {
+        "Implicitly resolving properties in the project hierarchy has been deprecated. " +
+            "This will fail with an error in Gradle 10. " +
+            "Property '$name' was not declared in project ':a' and was resolved from root project 'root'. " +
+            "Consult the upgrading guide for further information: $DEPRECATION_DOC_URL"
+    }
+
+    private static String implicitMethodDeprecation(String name) {
+        "Implicitly resolving methods in the project hierarchy has been deprecated. " +
+            "This will fail with an error in Gradle 10. " +
+            "Method '$name' was not declared in project ':a' and was resolved from root project 'root'. " +
+            "Consult the upgrading guide for further information: $DEPRECATION_DOC_URL"
+    }
+
+    private static String explicitApiDeprecation(String apiName, String memberKind, String memberName) {
+        "Calling '$apiName' to retrieve $memberKind from the project hierarchy has been deprecated. " +
+            "This will fail with an error in Gradle 10. " +
+            "Tried to query root project 'root' for $memberKind '$memberName' from project ':a'. " +
+            "Consult the upgrading guide for further information: $DEPRECATION_DOC_URL"
+    }
 
     def setup() {
         settingsFile << """
@@ -52,7 +63,7 @@ class ParentProjectPropertyLookupIntegrationTest extends AbstractIntegrationSpec
         """
 
         when:
-        executer.expectDocumentedDeprecationWarning(PROPERTY_DEPRECATION)
+        executer.expectDocumentedDeprecationWarning(implicitPropertyDeprecation("foo"))
 
         then:
         succeeds("help")
@@ -69,7 +80,7 @@ class ParentProjectPropertyLookupIntegrationTest extends AbstractIntegrationSpec
         """
 
         when:
-        executer.expectDocumentedDeprecationWarning(PROPERTY_DEPRECATION)
+        executer.expectDocumentedDeprecationWarning(explicitApiDeprecation("findProperty()", "property", "foo"))
 
         then:
         succeeds("help")
@@ -86,7 +97,7 @@ class ParentProjectPropertyLookupIntegrationTest extends AbstractIntegrationSpec
         """
 
         when:
-        executer.expectDocumentedDeprecationWarning(PROPERTY_DEPRECATION)
+        executer.expectDocumentedDeprecationWarning(explicitApiDeprecation("property()", "property", "foo"))
 
         then:
         succeeds("help")
@@ -137,7 +148,7 @@ class ParentProjectPropertyLookupIntegrationTest extends AbstractIntegrationSpec
         """
 
         when:
-        executer.expectDocumentedDeprecationWarning(METHOD_DEPRECATION)
+        executer.expectDocumentedDeprecationWarning(implicitMethodDeprecation("someMethod"))
 
         then:
         succeeds("help")

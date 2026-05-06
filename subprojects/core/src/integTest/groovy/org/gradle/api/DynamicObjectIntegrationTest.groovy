@@ -73,10 +73,12 @@ class DynamicObjectIntegrationTest extends AbstractIntegrationSpec {
               }
             """
             expectTaskProjectDeprecation()
-            expectParentPropertyAccessDeprecation('rootProperty', ':child', "root project 'test'")
-            expectParentPropertyAccessDeprecation('property', ':child', "root project 'test'")
+            // Object.rootProperty / object.property access via Reporter goes through getProperty()
+            expectExplicitParentPropertyAccessDeprecation('getProperty', 'rootProperty', ':child', "root project 'test'")
+            expectExplicitParentPropertyAccessDeprecation('getProperty', 'property', ':child', "root project 'test'")
         }
-        expectParentPropertyAccessDeprecation('rootProperty', ':child', "root project 'test'", 2)
+        expectParentPropertyAccessDeprecation('rootProperty', ':child', "root project 'test'")
+        expectExplicitParentPropertyAccessDeprecation('property', 'rootProperty', ':child', "root project 'test'")
         expectScriptGetPropertiesDeprecation(3)
 
         expect:
@@ -1059,6 +1061,16 @@ task print(type: MyTask) {
             executer.expectDocumentedDeprecationWarning("Implicitly resolving properties in the project hierarchy has been deprecated. " +
                 "This will fail with an error in Gradle 10. " +
                 "Property '${propertyName}' was not declared in project '${childPath}' and was resolved from ${parentDisplayName}. " +
+                "Consult the upgrading guide for further information: " +
+                "https://docs.gradle.org/current/userguide/upgrading_version_9.html#deprecated_accessing_parent_project_properties")
+        }
+    }
+
+    private void expectExplicitParentPropertyAccessDeprecation(String api, String propertyName, String childPath, String parentDisplayName, int repeated = 1) {
+        repeated.times {
+            executer.expectDocumentedDeprecationWarning("Calling '${api}()' to retrieve property from the project hierarchy has been deprecated. " +
+                "This will fail with an error in Gradle 10. " +
+                "Tried to query ${parentDisplayName} for property '${propertyName}' from project '${childPath}'. " +
                 "Consult the upgrading guide for further information: " +
                 "https://docs.gradle.org/current/userguide/upgrading_version_9.html#deprecated_accessing_parent_project_properties")
         }
