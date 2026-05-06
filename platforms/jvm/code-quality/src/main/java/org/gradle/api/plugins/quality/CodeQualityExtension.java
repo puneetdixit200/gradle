@@ -68,7 +68,6 @@ public abstract class CodeQualityExtension {
     /**
      * The directory where reports will be generated.
      */
-    @Nullable
     public File getReportsDir() {
         return getReportsDirectory().getAsFile().getOrNull();
     }
