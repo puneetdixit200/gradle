@@ -18,6 +18,7 @@ package org.gradle.process;
 import org.gradle.api.file.DirectoryProperty;
 import org.gradle.api.provider.MapProperty;
 import org.gradle.api.provider.Property;
+import org.gradle.api.tasks.Internal;
 import org.gradle.internal.instrumentation.api.annotations.ReplacesEagerProperty;
 import org.jspecify.annotations.Nullable;
 
@@ -49,6 +50,7 @@ public interface ProcessForkOptions {
      *
      * @return The working directory. Never returns null.
      */
+    @Internal
     @Nullable
     File getWorkingDir();
 
@@ -82,6 +84,7 @@ public interface ProcessForkOptions {
      * @return The working directory property. Never returns null.
      * @since 9.6.0
      */
+    @Internal
     DirectoryProperty getWorkingDirectory();
 
     /**
