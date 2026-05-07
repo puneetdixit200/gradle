@@ -70,7 +70,7 @@ public abstract class CodeQualityExtension {
      */
     @NotToBeReplacedByLazyProperty(because = "Bridge for backward compatibility, use getReportsDirectory() instead", willBeDeprecated = true)
     public File getReportsDir() {
-        return getReportsDirectory().getAsFile().getOrNull();
+        return getReportsDirectory().isPresent() ? getReportsDirectory().get().getAsFile() : null;
     }
 
     /**

@@ -217,7 +217,7 @@ public abstract class CreateStartScripts extends ConventionTask {
     @Internal
     @NotToBeReplacedByLazyProperty(because = "Bridge for backward compatibility, use getUnixScriptFile() instead", willBeDeprecated = true)
     public File getUnixScript() {
-        return getUnixScriptFile().getAsFile().getOrNull();
+        return getUnixScriptFile().isPresent() ? getUnixScriptFile().get().getAsFile() : null;
     }
 
     /**
@@ -239,7 +239,7 @@ public abstract class CreateStartScripts extends ConventionTask {
     @Internal
     @NotToBeReplacedByLazyProperty(because = "Bridge for backward compatibility, use getWindowsScriptFile() instead", willBeDeprecated = true)
     public File getWindowsScript() {
-        return getWindowsScriptFile().getAsFile().getOrNull();
+        return getWindowsScriptFile().isPresent() ? getWindowsScriptFile().get().getAsFile() : null;
     }
 
     /**

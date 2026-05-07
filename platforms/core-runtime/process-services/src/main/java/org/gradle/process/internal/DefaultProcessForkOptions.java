@@ -122,7 +122,7 @@ public class DefaultProcessForkOptions implements ProcessForkOptions {
 
     @Override
     public File getWorkingDir() {
-        return getWorkingDirectory().getAsFile().getOrNull();
+        return getWorkingDirectory().isPresent() ? getWorkingDirectory().get().getAsFile() : null;
     }
 
     @Override

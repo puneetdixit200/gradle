@@ -167,7 +167,7 @@ public abstract class GroovyCompileOptions implements Serializable {
     @Nullable
     @NotToBeReplacedByLazyProperty(because = "Bridge for backward compatibility, use getConfigurationScriptFile() instead", willBeDeprecated = true)
     public File getConfigurationScript() {
-        return getConfigurationScriptFile().getAsFile().getOrNull();
+        return getConfigurationScriptFile().isPresent() ? getConfigurationScriptFile().get().getAsFile() : null;
     }
 
     /**
@@ -276,7 +276,7 @@ public abstract class GroovyCompileOptions implements Serializable {
     @Internal
     @NotToBeReplacedByLazyProperty(because = "Bridge for backward compatibility, use getStubDirectory() instead", willBeDeprecated = true)
     public File getStubDir() {
-        return getStubDirectory().getAsFile().getOrNull();
+        return getStubDirectory().isPresent() ? getStubDirectory().get().getAsFile() : null;
     }
 
     /**

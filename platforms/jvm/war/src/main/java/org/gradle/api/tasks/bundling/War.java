@@ -153,7 +153,7 @@ public abstract class War extends Jar {
     @Nullable
     @NotToBeReplacedByLazyProperty(because = "Bridge for backward compatibility, use getWebXmlFile() instead", willBeDeprecated = true)
     public File getWebXml() {
-        return getWebXmlFile().getAsFile().getOrNull();
+        return getWebXmlFile().isPresent() ? getWebXmlFile().get().getAsFile() : null;
     }
 
     /**

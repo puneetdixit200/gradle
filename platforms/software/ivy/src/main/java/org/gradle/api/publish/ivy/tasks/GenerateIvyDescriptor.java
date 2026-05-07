@@ -82,7 +82,7 @@ public abstract class GenerateIvyDescriptor extends DefaultTask {
     @Internal
     @NotToBeReplacedByLazyProperty(because = "Bridge for backward compatibility, use getDestinationFile() instead", willBeDeprecated = true)
     public File getDestination() {
-        return getDestinationFile().getAsFile().getOrNull();
+        return getDestinationFile().isPresent() ? getDestinationFile().get().getAsFile() : null;
     }
 
     /**

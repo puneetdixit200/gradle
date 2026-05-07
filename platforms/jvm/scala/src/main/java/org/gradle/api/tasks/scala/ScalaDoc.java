@@ -75,7 +75,7 @@ public abstract class ScalaDoc extends SourceTask {
     @Internal
     @NotToBeReplacedByLazyProperty(because = "Bridge for backward compatibility, use getDestinationDirectory() instead", willBeDeprecated = true)
     public File getDestinationDir() {
-        return getDestinationDirectory().getAsFile().getOrNull();
+        return getDestinationDirectory().isPresent() ? getDestinationDirectory().get().getAsFile() : null;
     }
 
     /**
