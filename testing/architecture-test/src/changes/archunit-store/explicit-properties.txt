@@ -111,7 +111,7 @@ Method <org.gradle.internal.deployment.RunApplication.getClasspath()> is not abs
 Method <org.gradle.jvm.application.tasks.CreateStartScripts.getApplicationName()> is not abstract
 Method <org.gradle.jvm.application.tasks.CreateStartScripts.getExecutableDir()> is not abstract
 Method <org.gradle.jvm.application.tasks.CreateStartScripts.getOptsEnvironmentVar()> is not abstract
-Method <org.gradle.jvm.application.tasks.CreateStartScripts.getOutputDir()> is not abstract
+Method <org.gradle.jvm.application.tasks.CreateStartScripts.getOutputDirectory()> is not abstract
 Method <org.gradle.jvm.application.tasks.CreateStartScripts.getUnixScriptFile()> is not abstract
 Method <org.gradle.jvm.application.tasks.CreateStartScripts.getWindowsScriptFile()> is not abstract
 Method <org.gradle.kotlin.dsl.provider.plugins.precompiled.tasks.ExtractPrecompiledScriptPluginPlugins.getScriptFiles$kotlin_dsl_provider_plugins()> is not abstract

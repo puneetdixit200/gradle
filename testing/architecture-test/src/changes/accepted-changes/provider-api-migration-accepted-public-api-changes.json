@@ -107,6 +107,15 @@
         },
         {
             "type": "org.gradle.jvm.application.tasks.CreateStartScripts",
+            "member": "Method org.gradle.jvm.application.tasks.CreateStartScripts.getOutputDirectory()",
+            "acceptation": "Renamed lazy property added; eager getOutputDir() retained as a bridge",
+            "changes": [
+                "Method added to public class",
+                "ANNOTATION_ADDED"
+            ]
+        },
+        {
+            "type": "org.gradle.jvm.application.tasks.CreateStartScripts",
             "member": "Method org.gradle.jvm.application.tasks.CreateStartScripts.getUnixScriptFile()",
             "acceptation": "Renamed lazy property added; eager getUnixScript() retained as a bridge",
             "changes": [

@@ -30,14 +30,14 @@ class CreateStartScriptsTest extends AbstractProjectBuilderSpec {
     }
 
     def scriptNameDefaultsToApplicationName() {
-        task.outputDir.set(new File('output'))
+        task.outputDirectory.set(new File('output'))
 
         when:
         task.getApplicationName().set("myApp")
 
         then:
-        task.unixScriptFile.get().asFile == new File(task.outputDir.asFile.get(), 'myApp')
-        task.windowsScriptFile.get().asFile == new File(task.outputDir.asFile.get(), 'myApp.bat')
+        task.unixScriptFile.get().asFile == new File(task.outputDirectory.get().asFile, 'myApp')
+        task.windowsScriptFile.get().asFile == new File(task.outputDirectory.get().asFile, 'myApp.bat')
     }
 
     def optsEnvironmentVariableNameDefaultsToApplicationName() {
