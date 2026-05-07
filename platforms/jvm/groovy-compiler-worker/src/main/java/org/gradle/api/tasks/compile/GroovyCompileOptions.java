@@ -32,6 +32,7 @@ import org.gradle.api.tasks.Nested;
 import org.gradle.api.tasks.Optional;
 import org.gradle.api.tasks.PathSensitive;
 import org.gradle.api.tasks.PathSensitivity;
+import org.gradle.internal.instrumentation.api.annotations.NotToBeReplacedByLazyProperty;
 import org.gradle.internal.instrumentation.api.annotations.ReplacesEagerProperty;
 import org.jspecify.annotations.Nullable;
 
@@ -164,6 +165,7 @@ public abstract class GroovyCompileOptions implements Serializable {
      */
     @Internal
     @Nullable
+    @NotToBeReplacedByLazyProperty(because = "Bridge for backward compatibility, use getConfigurationScriptFile() instead", willBeDeprecated = true)
     public File getConfigurationScript() {
         return getConfigurationScriptFile().getAsFile().getOrNull();
     }
@@ -272,6 +274,7 @@ public abstract class GroovyCompileOptions implements Serializable {
      * compilation. Defaults to {@code null}, in which case a temporary directory will be used.
      */
     @Internal
+    @NotToBeReplacedByLazyProperty(because = "Bridge for backward compatibility, use getStubDirectory() instead", willBeDeprecated = true)
     public File getStubDir() {
         return getStubDirectory().getAsFile().getOrNull();
     }

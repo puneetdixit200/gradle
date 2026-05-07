@@ -19,8 +19,8 @@ import org.gradle.api.file.DirectoryProperty;
 import org.gradle.api.provider.ListProperty;
 import org.gradle.api.provider.Property;
 import org.gradle.api.tasks.SourceSet;
+import org.gradle.internal.instrumentation.api.annotations.NotToBeReplacedByLazyProperty;
 import org.gradle.internal.instrumentation.api.annotations.ReplacesEagerProperty;
-import org.jspecify.annotations.Nullable;
 
 import java.io.File;
 import java.util.Collection;
@@ -68,6 +68,7 @@ public abstract class CodeQualityExtension {
     /**
      * The directory where reports will be generated.
      */
+    @NotToBeReplacedByLazyProperty(because = "Bridge for backward compatibility, use getReportsDirectory() instead", willBeDeprecated = true)
     public File getReportsDir() {
         return getReportsDirectory().getAsFile().getOrNull();
     }
@@ -75,7 +76,7 @@ public abstract class CodeQualityExtension {
     /**
      * Sets the directory where reports will be generated.
      */
-    public void setReportsDir(@Nullable File reportsDir) {
+    public void setReportsDir(File reportsDir) {
         getReportsDirectory().set(reportsDir);
     }
 }

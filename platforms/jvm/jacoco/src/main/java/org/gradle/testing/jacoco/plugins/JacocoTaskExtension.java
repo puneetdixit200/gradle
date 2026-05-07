@@ -224,6 +224,7 @@ public abstract class JacocoTaskExtension {
      */
     @Internal
     @Nullable
+    @NotToBeReplacedByLazyProperty(because = "Bridge for backward compatibility, use getClassDumpDirectory() instead", willBeDeprecated = true)
     public File getClassDumpDir() {
         return getClassDumpDirectory().getAsFile().getOrNull();
     }

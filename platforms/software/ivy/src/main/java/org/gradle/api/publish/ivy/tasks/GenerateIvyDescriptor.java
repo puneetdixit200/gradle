@@ -80,6 +80,7 @@ public abstract class GenerateIvyDescriptor extends DefaultTask {
      * The file the descriptor will be written to.
      */
     @Internal
+    @NotToBeReplacedByLazyProperty(because = "Bridge for backward compatibility, use getDestinationFile() instead", willBeDeprecated = true)
     public File getDestination() {
         return getDestinationFile().getAsFile().getOrNull();
     }

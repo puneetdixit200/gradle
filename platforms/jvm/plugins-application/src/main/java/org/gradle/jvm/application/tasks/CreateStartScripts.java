@@ -45,6 +45,7 @@ import org.gradle.api.tasks.OutputDirectory;
 import org.gradle.api.tasks.TaskAction;
 import org.gradle.internal.deprecation.DeprecationLogger;
 import java.io.File;
+import org.gradle.internal.instrumentation.api.annotations.NotToBeReplacedByLazyProperty;
 import org.gradle.internal.instrumentation.api.annotations.ReplacesEagerProperty;
 import org.gradle.internal.instrumentation.api.annotations.ToBeReplacedByLazyProperty;
 import org.gradle.internal.jvm.DefaultModularitySpec;
@@ -214,6 +215,7 @@ public abstract class CreateStartScripts extends ConventionTask {
      * Returns the full path to the Unix script. The target directory is represented by the output directory, the file name is the application name without a file extension.
      */
     @Internal
+    @NotToBeReplacedByLazyProperty(because = "Bridge for backward compatibility, use getUnixScriptFile() instead", willBeDeprecated = true)
     public File getUnixScript() {
         return getUnixScriptFile().getAsFile().getOrNull();
     }
@@ -235,6 +237,7 @@ public abstract class CreateStartScripts extends ConventionTask {
      * Returns the full path to the Windows script. The target directory is represented by the output directory, the file name is the application name plus the file extension .bat.
      */
     @Internal
+    @NotToBeReplacedByLazyProperty(because = "Bridge for backward compatibility, use getWindowsScriptFile() instead", willBeDeprecated = true)
     public File getWindowsScript() {
         return getWindowsScriptFile().getAsFile().getOrNull();
     }

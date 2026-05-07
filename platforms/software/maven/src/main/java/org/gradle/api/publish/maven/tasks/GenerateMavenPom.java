@@ -80,6 +80,7 @@ public abstract class GenerateMavenPom extends DefaultTask {
      * The file the POM will be written to.
      */
     @Internal
+    @NotToBeReplacedByLazyProperty(because = "Bridge for backward compatibility, use getDestinationFile() instead", willBeDeprecated = true)
     public File getDestination() {
         return getDestinationFile().getAsFile().getOrNull();
     }

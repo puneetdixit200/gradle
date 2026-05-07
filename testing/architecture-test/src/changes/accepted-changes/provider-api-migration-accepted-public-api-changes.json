@@ -1,9 +1,98 @@
 {
     "acceptedApiChanges": [
         {
+            "type": "org.gradle.api.plugins.quality.CodeQualityExtension",
+            "member": "Method org.gradle.api.plugins.quality.CodeQualityExtension.getReportsDirectory()",
+            "acceptation": "Renamed lazy property added; eager getReportsDir() retained as a bridge",
+            "changes": [
+                "Method added to public class",
+                "Abstract method has been added to this class"
+            ]
+        },
+        {
+            "type": "org.gradle.api.publish.ivy.tasks.GenerateIvyDescriptor",
+            "member": "Method org.gradle.api.publish.ivy.tasks.GenerateIvyDescriptor.getDestinationFile()",
+            "acceptation": "Renamed lazy property added; eager getDestination() retained as a bridge",
+            "changes": [
+                "Method added to public class",
+                "Abstract method has been added to this class",
+                "ANNOTATION_ADDED"
+            ]
+        },
+        {
+            "type": "org.gradle.api.publish.maven.tasks.GenerateMavenPom",
+            "member": "Method org.gradle.api.publish.maven.tasks.GenerateMavenPom.getDestinationFile()",
+            "acceptation": "Renamed lazy property added; eager getDestination() retained as a bridge",
+            "changes": [
+                "Method added to public class",
+                "Abstract method has been added to this class",
+                "ANNOTATION_ADDED"
+            ]
+        },
+        {
+            "type": "org.gradle.api.tasks.bundling.War",
+            "member": "Method org.gradle.api.tasks.bundling.War.getWebXmlFile()",
+            "acceptation": "Renamed lazy property added; eager getWebXml() retained as a bridge",
+            "changes": [
+                "Method added to public class",
+                "Abstract method has been added to this class",
+                "ANNOTATION_ADDED"
+            ]
+        },
+        {
+            "type": "org.gradle.api.tasks.compile.GroovyCompileOptions",
+            "member": "Method org.gradle.api.tasks.compile.GroovyCompileOptions.getConfigurationScriptFile()",
+            "acceptation": "Renamed lazy property added; eager getConfigurationScript() retained as a bridge",
+            "changes": [
+                "Method added to public class",
+                "Abstract method has been added to this class",
+                "ANNOTATION_ADDED"
+            ]
+        },
+        {
+            "type": "org.gradle.api.tasks.compile.GroovyCompileOptions",
+            "member": "Method org.gradle.api.tasks.compile.GroovyCompileOptions.getStubDirectory()",
+            "acceptation": "Renamed lazy property added; eager getStubDir() retained as a bridge",
+            "changes": [
+                "Method added to public class",
+                "Abstract method has been added to this class",
+                "ANNOTATION_ADDED"
+            ]
+        },
+        {
+            "type": "org.gradle.api.tasks.javadoc.Groovydoc",
+            "member": "Method org.gradle.api.tasks.javadoc.Groovydoc.getDestinationDirectory()",
+            "acceptation": "Renamed lazy property added; eager getDestinationDir() retained as a bridge",
+            "changes": [
+                "Method added to public class",
+                "Abstract method has been added to this class",
+                "ANNOTATION_ADDED"
+            ]
+        },
+        {
+            "type": "org.gradle.api.tasks.javadoc.Javadoc",
+            "member": "Method org.gradle.api.tasks.javadoc.Javadoc.getDestinationDirectory()",
+            "acceptation": "Renamed lazy property added; eager getDestinationDir() retained as a bridge",
+            "changes": [
+                "Method added to public class",
+                "Abstract method has been added to this class",
+                "ANNOTATION_ADDED"
+            ]
+        },
+        {
+            "type": "org.gradle.api.tasks.scala.ScalaDoc",
+            "member": "Method org.gradle.api.tasks.scala.ScalaDoc.getDestinationDirectory()",
+            "acceptation": "Renamed lazy property added; eager getDestinationDir() retained as a bridge",
+            "changes": [
+                "Method added to public class",
+                "Abstract method has been added to this class",
+                "ANNOTATION_ADDED"
+            ]
+        },
+        {
             "type": "org.gradle.api.tasks.wrapper.Wrapper",
             "member": "Method org.gradle.api.tasks.wrapper.Wrapper.setJarFile(java.lang.Object)",
-            "acceptation": "Removed since it's an Object setter",
+            "acceptation": "Removed since it\u0027s an Object setter",
             "changes": [
                 "Method has been removed"
             ]
@@ -11,9 +100,46 @@
         {
             "type": "org.gradle.api.tasks.wrapper.Wrapper",
             "member": "Method org.gradle.api.tasks.wrapper.Wrapper.setScriptFile(java.lang.Object)",
-            "acceptation": "Removed since it's an Object setter",
+            "acceptation": "Removed since it\u0027s an Object setter",
             "changes": [
                 "Method has been removed"
+            ]
+        },
+        {
+            "type": "org.gradle.jvm.application.tasks.CreateStartScripts",
+            "member": "Method org.gradle.jvm.application.tasks.CreateStartScripts.getUnixScriptFile()",
+            "acceptation": "Renamed lazy property added; eager getUnixScript() retained as a bridge",
+            "changes": [
+                "Method added to public class",
+                "ANNOTATION_ADDED"
+            ]
+        },
+        {
+            "type": "org.gradle.jvm.application.tasks.CreateStartScripts",
+            "member": "Method org.gradle.jvm.application.tasks.CreateStartScripts.getWindowsScriptFile()",
+            "acceptation": "Renamed lazy property added; eager getWindowsScript() retained as a bridge",
+            "changes": [
+                "Method added to public class",
+                "ANNOTATION_ADDED"
+            ]
+        },
+        {
+            "type": "org.gradle.process.ProcessForkOptions",
+            "member": "Method org.gradle.process.ProcessForkOptions.getWorkingDirectory()",
+            "acceptation": "Renamed lazy property added; eager getWorkingDir() retained as a bridge",
+            "changes": [
+                "Method added to interface",
+                "ANNOTATION_ADDED"
+            ]
+        },
+        {
+            "type": "org.gradle.testing.jacoco.plugins.JacocoTaskExtension",
+            "member": "Method org.gradle.testing.jacoco.plugins.JacocoTaskExtension.getClassDumpDirectory()",
+            "acceptation": "Renamed lazy property added; eager getClassDumpDir() retained as a bridge",
+            "changes": [
+                "Method added to public class",
+                "Abstract method has been added to this class",
+                "ANNOTATION_ADDED"
             ]
         }
     ]

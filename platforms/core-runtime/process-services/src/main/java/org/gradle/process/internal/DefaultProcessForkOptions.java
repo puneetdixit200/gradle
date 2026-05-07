@@ -37,7 +37,6 @@ import org.gradle.internal.file.PathToFileResolver;
 import org.gradle.internal.nativeintegration.services.FileSystems;
 import org.gradle.process.ProcessForkOptions;
 import org.jspecify.annotations.NullMarked;
-import org.jspecify.annotations.Nullable;
 
 import javax.inject.Inject;
 import java.io.File;
@@ -122,7 +121,6 @@ public class DefaultProcessForkOptions implements ProcessForkOptions {
     }
 
     @Override
-    @Nullable
     public File getWorkingDir() {
         return getWorkingDirectory().getAsFile().getOrNull();
     }
