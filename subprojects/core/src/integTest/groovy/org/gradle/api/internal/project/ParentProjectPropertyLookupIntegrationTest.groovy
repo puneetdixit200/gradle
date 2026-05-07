@@ -148,4 +148,22 @@ class ParentProjectPropertyLookupIntegrationTest extends AbstractIntegrationSpec
         succeeds("help")
         outputContains("foo: child-only")
     }
+
+    def "NO_IMPLICIT_PARENT_PROPERTY_LOOKUP feature preview disables parent walking entirely"() {
+        given:
+        settingsFile << """
+            enableFeaturePreview("NO_IMPLICIT_PARENT_PROPERTY_LOOKUP")
+        """
+        buildFile << """
+            ext.foo = "from-root"
+        """
+        file("a/build.gradle") << """
+            println("foo: " + findProperty("foo"))
+        """
+
+        expect:
+        // No deprecation expected — the feature preview disables the parent walk at the source.
+        succeeds("help")
+        outputContains("foo: null")
+    }
 }

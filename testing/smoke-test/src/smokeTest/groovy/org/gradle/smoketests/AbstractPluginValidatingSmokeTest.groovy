@@ -35,6 +35,50 @@ abstract class AbstractPluginValidatingSmokeTest extends AbstractSmokeTest imple
         ""
     }
 
+    /**
+     * Override to opt a plugin into the "configures plugin from subproject" smoke test. Return the
+     * DSL snippet that should go into {@code child/build.gradle} — typically a reference to the
+     * plugin's project extension (e.g. {@code spotless { }}). Return {@code null} (default) to
+     * skip the test for this plugin/version combination.
+     *
+     * <p>The purpose is to catch plugins that resolve their DSL extension through the deprecated
+     * implicit parent-project property/method lookup when configured from a subproject — the same
+     * failure mode as the Develocity 3.x case.
+     */
+    String getChildProjectConfiguration(String testedPluginId, String version) {
+        null
+    }
+
+    /**
+     * Override to declare deprecation warnings that the "configures plugin from subproject" test
+     * should expect for a given plugin/version. The returned warnings are passed to
+     * {@link SmokeTestGradleRunner#expectLegacyDeprecationWarning(String)} — appropriate for
+     * third-party plugin issues that are out of our control.
+     *
+     * <p>Use {@link #parentMethodInvocationDeprecation(String)} or
+     * {@link #parentPropertyAccessDeprecation(String)} to build the parent-walk deprecation
+     * message for a plugin that resolves its DSL extension from subprojects.
+     */
+    List<String> getChildProjectExpectedDeprecations(String testedPluginId, String version) {
+        []
+    }
+
+    protected static String parentMethodInvocationDeprecation(String methodName) {
+        "Implicitly resolving methods in the project hierarchy has been deprecated. " +
+            "This will fail with an error in Gradle 10. " +
+            "Method '$methodName' was not declared in project ':child' and was resolved from root project 'test'. " +
+            "Consult the upgrading guide for further information: " +
+            "${DEPRECATED_PARENT_PROPERTY_ACCESS_URL}"
+    }
+
+    protected static String parentPropertyAccessDeprecation(String propertyName) {
+        "Implicitly resolving properties in the project hierarchy has been deprecated. " +
+            "This will fail with an error in Gradle 10. " +
+            "Property '$propertyName' was not declared in project ':child' and was resolved from root project 'test'. " +
+            "Consult the upgrading guide for further information: " +
+            "${DEPRECATED_PARENT_PROPERTY_ACCESS_URL}"
+    }
+
     private List<List<String>> iterations() {
         List<List<String>> result = []
         pluginsToValidate.each { id, versions ->
@@ -67,6 +111,40 @@ abstract class AbstractPluginValidatingSmokeTest extends AbstractSmokeTest imple
 
         expect:
         performValidation(version)
+
+        where:
+        iterations << iterations()
+        (id, version) = iterations
+    }
+
+    def "configures plugin #id version #version from subproject"(String id, String version) {
+        def childConfig = getChildProjectConfiguration(id, version)
+
+        given:
+        def extraPluginsBlock = getExtraPluginsRequiredForValidation(id, version).collect { pluginId, pluginVersion ->
+            "                id '$pluginId'" + (pluginVersion ? "version '$pluginVersion'" : "")
+        }.join('\n')
+        SmokeTestGradleRunner testRunner = null
+        if (childConfig != null) {
+            buildFile << """
+                plugins {
+                    $extraPluginsBlock
+                    id '$id'${version ? " version '$version'" : ""}
+                }
+
+                $buildScriptConfigurationForValidation
+            """
+            settingsFile << """
+                rootProject.name = "test"
+                include("child")
+            """
+            file("child/build.gradle") << childConfig
+            testRunner = runner("help")
+            getChildProjectExpectedDeprecations(id, version).each { testRunner.expectLegacyDeprecationWarning(it) }
+        }
+
+        expect:
+        childConfig == null || testRunner.build() != null
 
         where:
         iterations << iterations()
