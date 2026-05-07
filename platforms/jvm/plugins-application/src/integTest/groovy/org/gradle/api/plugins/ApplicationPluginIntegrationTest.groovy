@@ -519,8 +519,8 @@ application.applicationDefaultJvmArgs = ["-DappHomeSystemProp=REPLACE_THIS_WITH_
 
 startScripts {
     doLast {
-        unixScriptFile.asFile.get().text = unixScriptFile.asFile.get().text.replace("REPLACE_THIS_WITH_APP_HOME", "'\\\$APP_HOME'")
-        windowsScriptFile.asFile.get().text = windowsScriptFile.asFile.get().text.replace("REPLACE_THIS_WITH_APP_HOME", '%APP_HOME%')
+        unixScriptFile.get().asFile.text = unixScriptFile.get().asFile.text.replace("REPLACE_THIS_WITH_APP_HOME", "'\\\$APP_HOME'")
+        windowsScriptFile.get().asFile.text = windowsScriptFile.get().asFile.text.replace("REPLACE_THIS_WITH_APP_HOME", '%APP_HOME%')
     }
 }
 """

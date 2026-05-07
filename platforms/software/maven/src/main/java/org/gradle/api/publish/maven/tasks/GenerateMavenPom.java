@@ -102,6 +102,6 @@ public abstract class GenerateMavenPom extends DefaultTask {
 
     @TaskAction
     public void doGenerate() {
-        mavenPomSpec.get().writeTo(getDestinationFile().getAsFile().get());
+        mavenPomSpec.get().writeTo(getDestinationFile().get().getAsFile());
     }
 }

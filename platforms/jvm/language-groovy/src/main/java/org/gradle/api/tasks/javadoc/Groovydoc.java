@@ -80,7 +80,7 @@ public abstract class Groovydoc extends SourceTask {
     @TaskAction
     protected void generate() {
         checkGroovyClasspathNonEmpty(getGroovyClasspath().getFiles());
-        File destinationDir = getDestinationDirectory().getAsFile().get();
+        File destinationDir = getDestinationDirectory().get().getAsFile();
         try {
             getDeleter().ensureEmptyDirectory(destinationDir);
         } catch (IOException ex) {

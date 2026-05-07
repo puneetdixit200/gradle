@@ -68,7 +68,7 @@ public abstract class RunTestExecutable extends AbstractExecTask<RunTestExecutab
 
     @OutputDirectory
     public File getOutputDir() {
-        return getWorkingDirectory().getAsFile().get();
+        return getWorkingDirectory().get().getAsFile();
     }
 
     public void setOutputDir(File outputDir) {

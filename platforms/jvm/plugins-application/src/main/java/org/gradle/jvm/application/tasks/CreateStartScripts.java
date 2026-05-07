@@ -378,12 +378,12 @@ public abstract class CreateStartScripts extends ConventionTask {
         generator.setModulePath(getRelativePath(javaModuleDetector.inferModulePath(getMainModule().isPresent(), getClasspath())));
         String executableDir = getExecutableDir().getOrNull();
         if (StringUtils.isEmpty(executableDir)) {
-            generator.setScriptRelPath(getUnixScriptFile().getAsFile().get().getName());
+            generator.setScriptRelPath(getUnixScriptFile().get().getAsFile().getName());
         } else {
-            generator.setScriptRelPath(executableDir + "/" + getUnixScriptFile().getAsFile().get().getName());
+            generator.setScriptRelPath(executableDir + "/" + getUnixScriptFile().get().getAsFile().getName());
         }
-        generator.generateUnixScript(getUnixScriptFile().getAsFile().get());
-        generator.generateWindowsScript(getWindowsScriptFile().getAsFile().get());
+        generator.generateUnixScript(getUnixScriptFile().get().getAsFile());
+        generator.generateWindowsScript(getWindowsScriptFile().get().getAsFile());
     }
 
     private AppEntryPoint getEntryPoint() {

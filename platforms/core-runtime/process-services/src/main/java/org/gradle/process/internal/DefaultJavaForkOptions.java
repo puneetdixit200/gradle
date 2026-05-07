@@ -208,7 +208,7 @@ public class DefaultJavaForkOptions extends DefaultProcessForkOptions implements
         copy.copyFrom(this);
         return new EffectiveJavaForkOptions(
             getExecutable().get(),
-            getWorkingDirectory().getAsFile().get(),
+            getWorkingDirectory().get().getAsFile(),
             getEnvironment().get(),
             copy
         );

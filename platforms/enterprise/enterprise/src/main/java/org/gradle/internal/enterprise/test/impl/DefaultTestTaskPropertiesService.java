@@ -175,7 +175,7 @@ public class DefaultTestTaskPropertiesService implements TestTaskPropertiesServi
         task.copyTo(forkOptions);
         String executable = forkOptions.getExecutable().get();
         return new DefaultTestTaskForkOptions(
-            forkOptions.getWorkingDirectory().getAsFile().get(),
+            forkOptions.getWorkingDirectory().get().getAsFile(),
             executable,
             detectJavaVersion(executable),
             javaModuleDetector.inferClasspath(testIsModule, task.getClasspath()),

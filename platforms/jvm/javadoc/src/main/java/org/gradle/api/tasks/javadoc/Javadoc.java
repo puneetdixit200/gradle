@@ -140,7 +140,7 @@ public abstract class Javadoc extends SourceTask {
 
     @TaskAction
     protected void generate() {
-        File destinationDir = getDestinationDirectory().getAsFile().get();
+        File destinationDir = getDestinationDirectory().get().getAsFile();
         try {
             getDeleter().ensureEmptyDirectory(destinationDir);
         } catch (IOException ex) {

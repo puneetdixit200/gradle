@@ -102,7 +102,7 @@ public abstract class GenerateIvyDescriptor extends DefaultTask {
 
     @TaskAction
     public void doGenerate() {
-        ivyDescriptorSpec.get().writeTo(getDestinationFile().getAsFile().get());
+        ivyDescriptorSpec.get().writeTo(getDestinationFile().get().getAsFile());
     }
 
     IvyDescriptorFileGenerator.DescriptorFileSpec computeIvyDescriptorFileSpec() {

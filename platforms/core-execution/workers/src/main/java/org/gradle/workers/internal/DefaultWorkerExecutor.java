@@ -132,11 +132,11 @@ public class DefaultWorkerExecutor implements WorkerExecutor {
     @Override
     public WorkQueue processIsolation(Action<? super ProcessWorkerSpec> action) {
         DefaultProcessWorkerSpec spec = instantiator.newInstance(DefaultProcessWorkerSpec.class, forkOptionsFactory.newDecoratedJavaForkOptions());
-        File defaultWorkingDir = spec.getForkOptions().getWorkingDirectory().getAsFile().get();
+        File defaultWorkingDir = spec.getForkOptions().getWorkingDirectory().get().getAsFile();
         File workingDirectory = workerDirectoryProvider.getWorkingDirectory();
         action.execute(spec);
 
-        if (!defaultWorkingDir.equals(spec.getForkOptions().getWorkingDirectory().getAsFile().get())) {
+        if (!defaultWorkingDir.equals(spec.getForkOptions().getWorkingDirectory().get().getAsFile())) {
             throw new IllegalArgumentException("Setting the working directory of a worker is not supported.");
         } else {
             spec.getForkOptions().getWorkingDirectory().set(workingDirectory);
