@@ -26,8 +26,10 @@ import org.gradle.internal.classloader.DefaultClassLoaderFactory
 import org.gradle.internal.classpath.ClassPath
 import org.gradle.internal.hash.HashCode
 import org.gradle.internal.hash.TestHashCodes
+import org.gradle.kotlin.dsl.cache.KotlinDslIncrementalCompilationCache
 import org.gradle.kotlin.dsl.fixtures.TestModuleRegistry
 import org.gradle.kotlin.dsl.fixtures.TestWithTempFiles
+import org.gradle.kotlin.dsl.fixtures.testIncrementalCompilationCache
 import org.gradle.kotlin.dsl.fixtures.testRuntimeClassPath
 import org.gradle.kotlin.dsl.fixtures.withClassLoaderFor
 import org.gradle.kotlin.dsl.support.KotlinCompilerOptions
@@ -88,7 +90,23 @@ abstract class TestWithCompiler : TestWithTempFiles() {
             },
             moduleRegistry = TestModuleRegistry(),
             classLoaderFactory = DefaultClassLoaderFactory(),
+            fileSystemAccess = TestFiles.fileSystemAccess(),
+            incrementalCompilationCache = sharedIncrementalCompilationCache,
         ).compile(program)
+    }
+
+    private companion object {
+        // Stable path shared across test JVMs and runs. Snapshots are content-addressed so sharing is
+        // safe, and PersistentCache coordinates cross-process access via OS file locks. Closing on
+        // shutdown releases our lock; the directory persists so future runs hit a warm cache.
+        private val sharedIncrementalCompilationCache: KotlinDslIncrementalCompilationCache by lazy {
+            val dir = File(System.getProperty("java.io.tmpdir"), "kotlin-dsl-ic-shared-test").also { it.mkdirs() }
+            val testCache = testIncrementalCompilationCache(dir)
+            Runtime.getRuntime().addShutdownHook(Thread {
+                try { testCache.close() } catch (_: Throwable) {}
+            })
+            testCache.cache
+        }
     }
 
     private

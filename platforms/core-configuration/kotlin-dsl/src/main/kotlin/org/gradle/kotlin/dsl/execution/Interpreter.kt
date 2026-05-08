@@ -37,6 +37,8 @@ import org.gradle.internal.operations.BuildOperationDescriptor
 import org.gradle.internal.operations.BuildOperationRunner
 import org.gradle.internal.operations.RunnableBuildOperation
 import org.gradle.internal.service.ServiceRegistry
+import org.gradle.internal.vfs.FileSystemAccess
+import org.gradle.kotlin.dsl.cache.KotlinDslIncrementalCompilationCache
 import org.gradle.kotlin.dsl.support.KotlinCompilerOptions
 import org.gradle.kotlin.dsl.support.KotlinScriptHost
 import org.gradle.kotlin.dsl.support.ScriptCompilationException
@@ -79,7 +81,9 @@ class Interpreter(
     val host: Host,
     val buildOperationRunner: BuildOperationRunner,
     val moduleRegistry: ModuleRegistry,
-    val classLoaderFactory: ClassLoaderFactory
+    val classLoaderFactory: ClassLoaderFactory,
+    val fileSystemAccess: FileSystemAccess,
+    val incrementalCompilationCache: KotlinDslIncrementalCompilationCache
 ) {
 
     interface Host {
@@ -355,6 +359,8 @@ class Interpreter(
                     packageName = residualProgram.packageName,
                     moduleRegistry = moduleRegistry,
                     classLoaderFactory = classLoaderFactory,
+                    fileSystemAccess = fileSystemAccess,
+                    incrementalCompilationCache = incrementalCompilationCache,
                 ).compile(residualProgram.document)
             }
         }
@@ -514,6 +520,8 @@ class Interpreter(
                                     moduleRegistry,
                                     classLoaderFactory,
                                     scriptHost.metadataCompatibilityChecker,
+                                    fileSystemAccess,
+                                    incrementalCompilationCache,
                                     host::runCompileBuildOperation
                                 ).emitStage2ProgramFor(
                                     scriptFile,

@@ -18,9 +18,15 @@ package org.gradle.kotlin.dsl.fixtures
 
 import org.gradle.api.internal.classpath.ModuleRegistry
 import org.gradle.api.internal.classpath.RuntimeApiInfo
+import org.gradle.api.internal.file.TestFiles
 import org.gradle.api.internal.file.temp.GradleUserHomeTemporaryFileProvider
 import org.gradle.api.internal.initialization.ClassLoaderScope
 import org.gradle.api.internal.project.ProjectInternal
+import org.gradle.cache.IndexedCacheParameters
+import org.gradle.cache.internal.DefaultInMemoryCacheDecoratorFactory
+import org.gradle.cache.internal.DefaultUnscopedCacheBuilderFactory
+import org.gradle.cache.internal.TestCrossBuildInMemoryCacheFactory
+import org.gradle.cache.internal.scopes.DefaultGlobalScopedCacheBuilderFactory
 import org.gradle.configuration.DefaultImportsReader
 import org.gradle.groovy.scripts.ScriptSource
 import org.gradle.initialization.ClassLoaderScopeOrigin
@@ -34,8 +40,11 @@ import org.gradle.internal.hash.Hashing
 import org.gradle.internal.hash.TestHashCodes
 import org.gradle.internal.operations.TestBuildOperationRunner
 import org.gradle.internal.resource.StringTextResource
+import org.gradle.internal.serialize.BaseSerializerFactory
 import org.gradle.internal.service.ServiceRegistry
 import org.gradle.internal.service.ServiceRegistryBuilder
+import org.gradle.kotlin.dsl.cache.KotlinDslIncrementalCompilationCache
+import org.gradle.kotlin.dsl.cache.KotlinDslIncrementalCompilationStore
 import org.gradle.kotlin.dsl.execution.CompiledScript
 import org.gradle.kotlin.dsl.execution.Interpreter
 import org.gradle.kotlin.dsl.execution.KotlinMetadataCompatibilityChecker
@@ -45,6 +54,7 @@ import org.gradle.kotlin.dsl.support.ImplicitImports
 import org.gradle.kotlin.dsl.support.KotlinCompilerOptions
 import org.gradle.kotlin.dsl.support.KotlinScriptHost
 import org.gradle.plugin.management.internal.PluginRequests
+import org.gradle.testfixtures.internal.TestInMemoryCacheFactory
 import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.mock
 import java.io.File
@@ -110,12 +120,16 @@ class SimplifiedKotlinScriptEvaluator(
     private val scriptRuntimeClassPath: ClassPath = ClassPath.EMPTY
 ) : AutoCloseable {
 
+    private val incrementalCompilationCache = testIncrementalCompilationCache(baseCacheDir.resolve("kotlin-dsl-ic-test"))
+
     fun eval(script: String, target: Any, topLevelScript: Boolean = false) {
         Interpreter(
             InterpreterHost(),
             TestBuildOperationRunner(),
             TestModuleRegistry(),
-            DefaultClassLoaderFactory()
+            DefaultClassLoaderFactory(),
+            TestFiles.fileSystemAccess(),
+            incrementalCompilationCache.cache
         ).eval(
             target,
             scriptSourceFor(script),
@@ -129,6 +143,7 @@ class SimplifiedKotlinScriptEvaluator(
 
     override fun close() {
         classLoaders.forEach(URLClassLoader::close)
+        incrementalCompilationCache.close()
     }
 
     private
@@ -253,4 +268,46 @@ class DummyCompiledScript(override val program: Class<*>) : CompiledScript {
 
 val testRuntimeClassPath: ClassPath by lazy {
     ClasspathUtil.getClasspath(SimplifiedKotlinScriptEvaluator::class.java.classLoader)
+}
+
+
+/**
+ * A test-only [KotlinDslIncrementalCompilationCache] paired with the [Closeable] store that owns
+ * its underlying [org.gradle.cache.PersistentCache]. Tests **must** [close] this once they are
+ * done with the cache, or the file lock and on-disk state will leak for the duration of the test
+ * JVM.
+ */
+class TestIncrementalCompilationCache internal constructor(
+    val cache: KotlinDslIncrementalCompilationCache,
+    private val store: KotlinDslIncrementalCompilationStore,
+) : AutoCloseable {
+    override fun close() {
+        store.close()
+    }
+}
+
+
+/**
+ * Builds a real [KotlinDslIncrementalCompilationCache] for tests, rooted at [rootDir].
+ * Wires the same primitives Gradle uses in production but with in-memory test fakes for the
+ * cache factories, so each test gets an isolated cache without touching the real user-home cache.
+ *
+ * Returns an [AutoCloseable] wrapper — the caller is responsible for closing it (typically in
+ * `@After` / `@AfterClass`, or via `close()` on whatever owns the cache).
+ */
+fun testIncrementalCompilationCache(rootDir: File): TestIncrementalCompilationCache {
+    rootDir.mkdirs()
+    val cacheBuilderFactory = DefaultGlobalScopedCacheBuilderFactory(rootDir, DefaultUnscopedCacheBuilderFactory(TestInMemoryCacheFactory()))
+    val inMemoryCacheDecoratorFactory = DefaultInMemoryCacheDecoratorFactory(false, TestCrossBuildInMemoryCacheFactory())
+    val store = KotlinDslIncrementalCompilationStore(cacheBuilderFactory, inMemoryCacheDecoratorFactory)
+    val cache = KotlinDslIncrementalCompilationCache(
+        store.scriptsCacheDirectory,
+        store.snapshotsCacheDirectory,
+        store.createIndexedCache(
+            IndexedCacheParameters.of("kotlinDslIcSnapshotIndex", HashCode::class.java, BaseSerializerFactory.BOOLEAN_SERIALIZER),
+            10_000,
+            true
+        )
+    )
+    return TestIncrementalCompilationCache(cache, store)
 }

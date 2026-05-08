@@ -27,12 +27,17 @@ import org.gradle.internal.classloader.ClassLoaderFactory
 import org.gradle.internal.classloader.FilteringClassLoader
 import org.gradle.internal.classloader.VisitableURLClassLoader
 import org.gradle.internal.classpath.ClassPath
+import org.gradle.internal.hash.Hashing
 import org.gradle.internal.io.NullOutputStream
 import org.gradle.internal.logging.ConsoleRenderer
+import org.gradle.internal.vfs.FileSystemAccess
+import org.gradle.kotlin.dsl.cache.KotlinDslIncrementalCompilationCache
 import org.gradle.kotlin.dsl.provider.PrecompiledScriptsEnvironment.EnvironmentProperties.kotlinDslImplicitImports
 import org.jetbrains.kotlin.assignment.plugin.AssignmentPluginNames
 import org.jetbrains.kotlin.buildtools.api.BaseCompilationOperation
 import org.jetbrains.kotlin.buildtools.api.BaseCompilationOperation.Companion.COMPILER_MESSAGE_RENDERER
+import org.jetbrains.kotlin.buildtools.api.BaseIncrementalCompilationConfiguration.Companion.BACKUP_CLASSES
+import org.jetbrains.kotlin.buildtools.api.BaseIncrementalCompilationConfiguration.Companion.KEEP_IC_CACHES_IN_MEMORY
 import org.jetbrains.kotlin.buildtools.api.CompilerMessageRenderer
 import org.jetbrains.kotlin.buildtools.api.CompilerMessageRenderer.Severity
 import org.jetbrains.kotlin.buildtools.api.CompilerMessageRenderer.SourceLocation
@@ -40,6 +45,7 @@ import org.jetbrains.kotlin.buildtools.api.DelicateBuildToolsApi
 import org.jetbrains.kotlin.buildtools.api.ExecutionPolicy
 import org.jetbrains.kotlin.buildtools.api.ExperimentalBuildToolsApi
 import org.jetbrains.kotlin.buildtools.api.KotlinToolchains
+import org.jetbrains.kotlin.buildtools.api.SourcesChanges
 import org.jetbrains.kotlin.buildtools.api.arguments.CommonCompilerArguments.Companion.API_VERSION
 import org.jetbrains.kotlin.buildtools.api.arguments.CommonCompilerArguments.Companion.COMPILER_PLUGINS
 import org.jetbrains.kotlin.buildtools.api.arguments.CommonCompilerArguments.Companion.LANGUAGE_VERSION
@@ -65,7 +71,12 @@ import org.jetbrains.kotlin.buildtools.api.arguments.JvmCompilerArguments.Compan
 import org.jetbrains.kotlin.buildtools.api.arguments.enums.JvmDefaultMode
 import org.jetbrains.kotlin.buildtools.api.arguments.enums.SamConversionsMode
 import org.jetbrains.kotlin.buildtools.api.daemonExecutionPolicy
+import org.jetbrains.kotlin.buildtools.api.jvm.ClassSnapshotGranularity
 import org.jetbrains.kotlin.buildtools.api.jvm.JvmPlatformToolchain.Companion.jvm
+import org.jetbrains.kotlin.buildtools.api.jvm.JvmSnapshotBasedIncrementalCompilationConfiguration.Companion.PRECISE_JAVA_TRACKING
+import org.jetbrains.kotlin.buildtools.api.jvm.operations.JvmClasspathSnapshottingOperation.Companion.GRANULARITY
+import org.jetbrains.kotlin.buildtools.api.jvm.operations.JvmCompilationOperation
+import org.jetbrains.kotlin.buildtools.api.jvm.operations.JvmCompilationOperation.Companion.INCREMENTAL_COMPILATION
 import org.jetbrains.kotlin.buildtools.api.jvm.operations.JvmCompilationOperation.CompilerArgumentsLogLevel
 import org.jetbrains.kotlin.cli.common.CompilerSystemProperties.KOTLIN_COMPILER_ENVIRONMENT_KEEPALIVE_PROPERTY
 import org.jetbrains.kotlin.config.JvmTarget
@@ -82,6 +93,7 @@ import java.net.URLClassLoader
 import java.nio.file.Path
 import java.nio.file.Paths
 import kotlin.io.path.Path
+import kotlin.io.path.createDirectories
 import kotlin.jvm.java
 import kotlin.reflect.KClass
 import kotlin.reflect.jvm.jvmName
@@ -96,6 +108,7 @@ private const val KEEPALIVE_FLAG = true
 private const val THREAD_POOL_FLAG = false
 private const val ISOLATED_CLASSLOADER = DAEMON_MODE || false // can't use non-isolated classloader in Daemon mode
 private const val REUSE_BUILD_SESSION = true
+private const val INCREMENTAL_MODE = true
 
 private val systemProperties: Map<String, String> = mapOf(
     KOTLIN_COMPILER_ENVIRONMENT_KEEPALIVE_PROPERTY.property to KEEPALIVE_FLAG.toString(),
@@ -130,6 +143,13 @@ internal fun cleanupKotlinCompilers() {
 }
 
 internal interface KotlinCompiler {
+    /**
+     * @param scriptIdentity stable, unique identifier for this compilation unit; used to key the incremental
+     *     compilation working state under [KotlinDslIncrementalCompilationCache.scriptsCacheDirectory]. Two
+     *     calls that share a [scriptIdentity] will share BTA's IC working directory and therefore must
+     *     describe the same source set + classpath. For two-stage script compilation (`buildscript`-block vs
+     *     body), include the stage descriptor in the identity to avoid clobbering BTA's state across stages.
+     */
     fun compileKotlinScriptToDirectory(
         outputDirectory: File,
         compilerOptions: KotlinCompilerOptions,
@@ -138,6 +158,9 @@ internal interface KotlinCompiler {
         template: KClass<out Any>,
         classPath: List<File>,
         logger: Logger,
+        fileSystemAccess: FileSystemAccess,
+        incrementalCompilationCache: KotlinDslIncrementalCompilationCache,
+        scriptIdentity: String,
         pathTranslation: (String) -> String
     ): String
 
@@ -158,6 +181,9 @@ class KotlinCompilerImpl(val moduleRegistry: ModuleRegistry, val classLoader: Cl
         template: KClass<out Any>,
         classPath: List<File>,
         logger: Logger,
+        fileSystemAccess: FileSystemAccess,
+        incrementalCompilationCache: KotlinDslIncrementalCompilationCache,
+        scriptIdentity: String,
         pathTranslation: (String) -> String
     ): String {
         compileKotlinScriptToDirectory(
@@ -167,7 +193,10 @@ class KotlinCompilerImpl(val moduleRegistry: ModuleRegistry, val classLoader: Cl
             implicitImports,
             template,
             classPath,
-            messageCollectorFor(logger, compilerOptions.allWarningsAsErrors, pathTranslation)
+            messageCollectorFor(logger, compilerOptions.allWarningsAsErrors, pathTranslation),
+            fileSystemAccess,
+            incrementalCompilationCache,
+            scriptIdentity
         )
 
         return NameUtils.getScriptNameForFile(scriptFile.name).asString()
@@ -194,7 +223,10 @@ class KotlinCompilerImpl(val moduleRegistry: ModuleRegistry, val classLoader: Cl
         implicitImports: List<String>,
         template: KClass<out Any>,
         classPath: List<File>,
-        messageRenderer: LoggingMessageRenderer
+        messageRenderer: LoggingMessageRenderer,
+        fileSystemAccess: FileSystemAccess,
+        incrementalCompilationCache: KotlinDslIncrementalCompilationCache,
+        scriptIdentity: String
     ) {
         Output.withRedirecting(messageRenderer.log) {
             btaCompiler.compile(
@@ -204,7 +236,10 @@ class KotlinCompilerImpl(val moduleRegistry: ModuleRegistry, val classLoader: Cl
                 classPath,
                 template,
                 implicitImports,
-                messageRenderer
+                messageRenderer,
+                fileSystemAccess,
+                incrementalCompilationCache,
+                scriptIdentity
             )
             if (messageRenderer.errors.isNotEmpty()) {
                 throw ScriptCompilationException(messageRenderer.errors)
@@ -453,6 +488,7 @@ private
 fun clickableFileUrlFor(path: String): String =
     ConsoleRenderer().asClickableFileUrl(File(path))
 
+
 private
 inline fun <reified T : PropertiesCollection> scriptConfigInstance(kclass: KClass<out T>): T? =
     kclass.objectInstance ?: run {
@@ -497,8 +533,6 @@ private class BTACompiler(val moduleRegistry: ModuleRegistry, classLoader: Class
 
     private val plugins: List<CompilerPlugin> = createPlugins()
 
-
-
     @OptIn(ExperimentalCompilerArgument::class)
     fun compile(
         sources: List<Path>,
@@ -507,7 +541,10 @@ private class BTACompiler(val moduleRegistry: ModuleRegistry, classLoader: Class
         classPath: List<File>,
         template: KClass<out Any>,
         implicitImports: List<String>,
-        messageRenderer: LoggingMessageRenderer
+        messageRenderer: LoggingMessageRenderer,
+        fileSystemAccess: FileSystemAccess,
+        incrementalCompilationCache: KotlinDslIncrementalCompilationCache,
+        scriptIdentity: String
     ) {
         SystemProperties.getInstance().withSystemProperties(systemProperties) {
             val operationBuilder = toolchains.jvm.jvmCompilationOperationBuilder(sources, destinationDirectory)
@@ -523,6 +560,10 @@ private class BTACompiler(val moduleRegistry: ModuleRegistry, classLoader: Class
             }
 
             operationBuilder[COMPILER_MESSAGE_RENDERER] = messageRenderer
+
+            if (INCREMENTAL_MODE) {
+                operationBuilder.configureIncrementalCompilation(scriptIdentity, classPath, fileSystemAccess, incrementalCompilationCache)
+            }
 
             val executionPolicy = createExecutionPolicy()
 
@@ -572,6 +613,59 @@ private class BTACompiler(val moduleRegistry: ModuleRegistry, classLoader: Class
 
         this[JvmCompilerArguments.MODULE_NAME] = MODULE_NAME
     }
+
+    /**
+     * Wires snapshot-based incremental compilation into [this] operation builder.
+     *
+     * The IC working directory is keyed by [scriptIdentity] (the original script path) so
+     * IC state persists across edits to the same script — without it, IC has no prior
+     * state to reuse since kotlin-dsl's [destinationDirectory] is content-addressed.
+     */
+    private fun JvmCompilationOperation.Builder.configureIncrementalCompilation(
+        scriptIdentity: String,
+        classPath: List<File>,
+        fileSystemAccess: FileSystemAccess,
+        cache: KotlinDslIncrementalCompilationCache,
+    ) {
+        val icWorkingDirectory = scriptIcRootFor(scriptIdentity, cache)
+        val dependencySnapshots = classPath.map { snapshotClasspathEntry(it.toPath(), fileSystemAccess, cache) }
+
+        val icConfig = snapshotBasedIcConfigurationBuilder(
+            workingDirectory = icWorkingDirectory,
+            sourcesChanges = SourcesChanges.ToBeCalculated,
+            dependenciesSnapshotFiles = dependencySnapshots,
+        ).apply {
+            // kotlin-dsl never compiles Java sources.
+            this[PRECISE_JAVA_TRACKING] = false
+
+            // Redundant with the kotlin-dsl workspace cache: failed compiles never become cached
+            // entries (output dir discarded), so per-file BTA backup is unneeded.
+            this[BACKUP_CLASSES] = false
+
+            // Flush IC state on compile success — saves per-key disk writes during the compile.
+            // Caveat: crash-recovery with REUSE_BUILD_SESSION = true depends on whether BTA flushes
+            // per-op or only on session close; worth a recompile-after-kill test. // TODO
+            this[KEEP_IC_CACHES_IN_MEMORY] = true
+        }.build()
+
+        this[INCREMENTAL_COMPILATION] = icConfig
+    }
+
+    private fun snapshotClasspathEntry(entry: Path, fileSystemAccess: FileSystemAccess, cache: KotlinDslIncrementalCompilationCache): Path {
+        // Key by the entry's content hash (covers both jar files and class directories), so identical
+        // bytes share one snapshot file and in-place rewrites invalidate the cached snapshot correctly.
+        val contentHash = fileSystemAccess.read(entry.toAbsolutePath().toString()).hash
+        return cache.snapshotFor(contentHash) { path ->
+            val operation = toolchains.jvm.classpathSnapshottingOperationBuilder(entry).apply {
+                this[GRANULARITY] = ClassSnapshotGranularity.CLASS_LEVEL
+            }.build()
+            val snapshot = buildSession.executeOperation(operation)
+            snapshot.saveSnapshot(path)
+        }
+    }
+
+    private fun scriptIcRootFor(scriptIdentity: String, cache: KotlinDslIncrementalCompilationCache): Path =
+        cache.scriptsCacheDirectory.resolve(Hashing.hashString(scriptIdentity).toString()).also { it.createDirectories() }
 
     private fun createPlugins(): List<CompilerPlugin> {
         fun pathOfJar(moduleRegistry: ModuleRegistry, jarName: String): Path? {

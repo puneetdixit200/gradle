@@ -24,6 +24,8 @@ import org.gradle.internal.classloader.ClassLoaderFactory
 import org.gradle.internal.classpath.ClassPath
 import org.gradle.internal.hash.HashCode
 import org.gradle.internal.hash.Hashing
+import org.gradle.internal.vfs.FileSystemAccess
+import org.gradle.kotlin.dsl.cache.KotlinDslIncrementalCompilationCache
 import org.gradle.kotlin.dsl.execution.ResidualProgram.Dynamic
 import org.gradle.kotlin.dsl.execution.ResidualProgram.Instruction
 import org.gradle.kotlin.dsl.execution.ResidualProgram.Static
@@ -96,6 +98,8 @@ class ResidualProgramCompiler(
     private val moduleRegistry: ModuleRegistry,
     private val classLoaderFactory: ClassLoaderFactory,
     private val metadataCompatibilityChecker: KotlinMetadataCompatibilityChecker,
+    private val fileSystemAccess: FileSystemAccess,
+    private val incrementalCompilationCache: KotlinDslIncrementalCompilationCache,
     private val compileBuildOperationRunner: CompileBuildOperationRunner = { _, _, action -> action() },
     private val stage1BlocksAccessorsClassPath: ClassPath = ClassPath.EMPTY,
     private val packageName: String? = null,
@@ -724,7 +728,10 @@ class ResidualProgramCompiler(
                     implicitImports,
                     scriptTemplate,
                     compileClassPath.asFiles,
-                    logger
+                    logger,
+                    fileSystemAccess,
+                    incrementalCompilationCache,
+                    "$originalPath#$stage" // Mix the stage descriptor in: stage-1 (buildscript block) and stage-2 (body) compile different sources against different classpaths and must keep separate IC working state.
                 ) { path ->
                     if (path == scriptFile.path) originalPath
                     else path

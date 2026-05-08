@@ -43,6 +43,8 @@ import org.gradle.internal.operations.BuildOperationRunner
 import org.gradle.internal.scripts.ScriptExecutionListener
 import org.gradle.internal.service.Provides
 import org.gradle.internal.service.ServiceRegistrationProvider
+import org.gradle.internal.vfs.FileSystemAccess
+import org.gradle.kotlin.dsl.cache.KotlinDslIncrementalCompilationCache
 import org.gradle.kotlin.dsl.cache.KotlinDslWorkspaceProvider
 import org.gradle.kotlin.dsl.normalization.KotlinCompileClasspathFingerprinter
 import org.gradle.kotlin.dsl.normalization.KotlinDslCompileAvoidanceClasspathHashCache
@@ -118,7 +120,9 @@ object BuildServices : ServiceRegistrationProvider {
         startParameterInternal: StartParameterInternal,
         transformFactoryForLegacy: ClasspathElementTransformFactoryForLegacy,
         gradleCoreTypeRegistry: GradleCoreInstrumentationTypeRegistry,
-        propertyUpgradeReportConfig: PropertyUpgradeReportConfig
+        propertyUpgradeReportConfig: PropertyUpgradeReportConfig,
+        fileSystemAccess: FileSystemAccess,
+        incrementalCompilationCache: KotlinDslIncrementalCompilationCache
     ): KotlinScriptEvaluator =
 
         StandardKotlinScriptEvaluator(
@@ -147,7 +151,9 @@ object BuildServices : ServiceRegistrationProvider {
             buildLayoutFactory.getBuildTreeRootDir(startParameterInternal),
             transformFactoryForLegacy,
             gradleCoreTypeRegistry,
-            propertyUpgradeReportConfig
+            propertyUpgradeReportConfig,
+            fileSystemAccess,
+            incrementalCompilationCache
         )
 
     // project.gradle.root.settings may not be available when we compile scripts,

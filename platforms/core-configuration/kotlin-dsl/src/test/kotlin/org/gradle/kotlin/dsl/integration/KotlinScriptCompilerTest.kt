@@ -16,9 +16,12 @@
 
 package org.gradle.kotlin.dsl.integration
 
+import org.gradle.api.internal.file.TestFiles
 import org.gradle.internal.classloader.DefaultClassLoaderFactory
+import org.gradle.kotlin.dsl.fixtures.TestIncrementalCompilationCache
 import org.gradle.kotlin.dsl.fixtures.TestModuleRegistry
 import org.gradle.kotlin.dsl.fixtures.TestWithTempFiles
+import org.gradle.kotlin.dsl.fixtures.testIncrementalCompilationCache
 import org.gradle.kotlin.dsl.fixtures.testRuntimeClassPath
 import org.gradle.kotlin.dsl.fixtures.withClassLoaderFor
 import org.gradle.kotlin.dsl.integration.KotlinScriptCompilerTest.TheImplicitReceiver
@@ -27,6 +30,7 @@ import org.gradle.kotlin.dsl.support.kotlinCompiler
 import org.hamcrest.CoreMatchers.equalTo
 import org.hamcrest.MatcherAssert.assertThat
 import org.jetbrains.kotlin.buildtools.api.arguments.ExperimentalCompilerArgument
+import org.junit.After
 import org.junit.Test
 import org.mockito.kotlin.mock
 import java.io.File
@@ -54,6 +58,17 @@ class KotlinScriptCompilerTest : TestWithTempFiles() {
 
     private val moduleRegistry = TestModuleRegistry()
     private val classLoaderFactory = DefaultClassLoaderFactory()
+    private val testCachesToClose = mutableListOf<TestIncrementalCompilationCache>()
+
+    @After
+    fun closeTestCaches() {
+        testCachesToClose.forEach(TestIncrementalCompilationCache::close)
+        testCachesToClose.clear()
+    }
+
+    private fun newTestCache() = testIncrementalCompilationCache(root.resolve("kotlin-dsl-ic-test"))
+        .also { testCachesToClose += it }
+        .cache
 
     @Test
     fun canInjectImplicitReceiver() {
@@ -110,7 +125,9 @@ class KotlinScriptCompilerTest : TestWithTempFiles() {
             template,
             testRuntimeClassPath.asFiles,
             mock(),
-            mock()
-        )
+            TestFiles.fileSystemAccess(),
+            newTestCache(),
+            scriptIdentity = "script.kts"
+        ) { it }
     }
 }
