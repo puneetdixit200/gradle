@@ -40,7 +40,7 @@ import org.gradle.internal.hash.Hashing
 import org.gradle.internal.hash.TestHashCodes
 import org.gradle.internal.operations.TestBuildOperationRunner
 import org.gradle.internal.resource.StringTextResource
-import org.gradle.internal.serialize.BaseSerializerFactory
+import org.gradle.internal.serialize.HashCodeSerializer
 import org.gradle.internal.service.ServiceRegistry
 import org.gradle.internal.service.ServiceRegistryBuilder
 import org.gradle.kotlin.dsl.cache.KotlinDslIncrementalCompilationCache
@@ -304,7 +304,7 @@ fun testIncrementalCompilationCache(rootDir: File): TestIncrementalCompilationCa
         store.scriptsCacheDirectory,
         store.snapshotsCacheDirectory,
         store.createIndexedCache(
-            IndexedCacheParameters.of("kotlinDslIcSnapshotIndex", HashCode::class.java, BaseSerializerFactory.BOOLEAN_SERIALIZER),
+            IndexedCacheParameters.of("kotlinDslClasspathSnapshotIndex", HashCode::class.java, HashCodeSerializer()),
             10_000,
             true
         )

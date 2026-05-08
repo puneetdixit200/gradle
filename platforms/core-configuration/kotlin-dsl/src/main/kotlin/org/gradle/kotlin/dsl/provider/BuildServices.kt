@@ -47,7 +47,6 @@ import org.gradle.internal.vfs.FileSystemAccess
 import org.gradle.kotlin.dsl.cache.KotlinDslIncrementalCompilationCache
 import org.gradle.kotlin.dsl.cache.KotlinDslWorkspaceProvider
 import org.gradle.kotlin.dsl.normalization.KotlinCompileClasspathFingerprinter
-import org.gradle.kotlin.dsl.normalization.KotlinDslCompileAvoidanceClasspathHashCache
 import org.gradle.kotlin.dsl.support.EmbeddedKotlinProvider
 import org.gradle.kotlin.dsl.support.ImplicitImports
 import org.gradle.plugin.management.internal.PluginHandler
@@ -165,7 +164,7 @@ object BuildServices : ServiceRegistrationProvider {
 
     @Provides
     fun createCompileClasspathHasher(
-        kotlinDslCompileAvoidanceClasspathHashCache: KotlinDslCompileAvoidanceClasspathHashCache,
+        incrementalCompilationCache: KotlinDslIncrementalCompilationCache,
         fileCollectionSnapshotter: FileCollectionSnapshotter,
         fileCollectionFactory: FileCollectionFactory,
         classpathFingerprinter: ClasspathFingerprinter
@@ -173,7 +172,7 @@ object BuildServices : ServiceRegistrationProvider {
         DefaultClasspathHasher(
             fileCollectionSnapshotter,
             if (isKotlinScriptCompilationAvoidanceEnabled) {
-                KotlinCompileClasspathFingerprinter(kotlinDslCompileAvoidanceClasspathHashCache)
+                KotlinCompileClasspathFingerprinter(incrementalCompilationCache)
             } else {
                 classpathFingerprinter
             },

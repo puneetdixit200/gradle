@@ -20,7 +20,7 @@ import org.gradle.cache.IndexedCacheParameters
 import org.gradle.cache.internal.InMemoryCacheDecoratorFactory
 import org.gradle.cache.scopes.GlobalScopedCacheBuilderFactory
 import org.gradle.internal.hash.HashCode
-import org.gradle.internal.serialize.BaseSerializerFactory
+import org.gradle.internal.serialize.HashCodeSerializer
 import org.gradle.internal.service.PrivateService
 import org.gradle.internal.service.Provides
 import org.gradle.internal.service.ServiceRegistration
@@ -52,7 +52,7 @@ object GradleUserHomeServices : ServiceRegistrationProvider {
             store.scriptsCacheDirectory,
             store.snapshotsCacheDirectory,
             store.createIndexedCache(
-                IndexedCacheParameters.of("kotlinDslIcSnapshotIndex", HashCode::class.java, BaseSerializerFactory.BOOLEAN_SERIALIZER),
+                IndexedCacheParameters.of("kotlinDslClasspathSnapshotIndex", HashCode::class.java, HashCodeSerializer()),
                 maxEntriesToKeep,
                 true
             )

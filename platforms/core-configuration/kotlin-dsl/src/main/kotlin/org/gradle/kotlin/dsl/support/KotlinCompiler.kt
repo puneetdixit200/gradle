@@ -27,6 +27,7 @@ import org.gradle.internal.classloader.ClassLoaderFactory
 import org.gradle.internal.classloader.FilteringClassLoader
 import org.gradle.internal.classloader.VisitableURLClassLoader
 import org.gradle.internal.classpath.ClassPath
+import org.gradle.internal.hash.HashCode
 import org.gradle.internal.hash.Hashing
 import org.gradle.internal.io.NullOutputStream
 import org.gradle.internal.logging.ConsoleRenderer
@@ -71,10 +72,13 @@ import org.jetbrains.kotlin.buildtools.api.arguments.JvmCompilerArguments.Compan
 import org.jetbrains.kotlin.buildtools.api.arguments.enums.JvmDefaultMode
 import org.jetbrains.kotlin.buildtools.api.arguments.enums.SamConversionsMode
 import org.jetbrains.kotlin.buildtools.api.daemonExecutionPolicy
+import org.jetbrains.kotlin.buildtools.api.jvm.AccessibleClassSnapshot
+import org.jetbrains.kotlin.buildtools.api.jvm.ClassSnapshot
 import org.jetbrains.kotlin.buildtools.api.jvm.ClassSnapshotGranularity
 import org.jetbrains.kotlin.buildtools.api.jvm.JvmPlatformToolchain.Companion.jvm
 import org.jetbrains.kotlin.buildtools.api.jvm.JvmSnapshotBasedIncrementalCompilationConfiguration.Companion.PRECISE_JAVA_TRACKING
 import org.jetbrains.kotlin.buildtools.api.jvm.operations.JvmClasspathSnapshottingOperation.Companion.GRANULARITY
+import org.jetbrains.kotlin.buildtools.api.jvm.operations.JvmClasspathSnapshottingOperation.Companion.PARSE_INLINED_LOCAL_CLASSES
 import org.jetbrains.kotlin.buildtools.api.jvm.operations.JvmCompilationOperation
 import org.jetbrains.kotlin.buildtools.api.jvm.operations.JvmCompilationOperation.Companion.INCREMENTAL_COMPILATION
 import org.jetbrains.kotlin.buildtools.api.jvm.operations.JvmCompilationOperation.CompilerArgumentsLogLevel
@@ -655,17 +659,39 @@ private class BTACompiler(val moduleRegistry: ModuleRegistry, classLoader: Class
         // Key by the entry's content hash (covers both jar files and class directories), so identical
         // bytes share one snapshot file and in-place rewrites invalidate the cached snapshot correctly.
         val contentHash = fileSystemAccess.read(entry.toAbsolutePath().toString()).hash
-        return cache.snapshotFor(contentHash) { path ->
+        return cache.snapshotAndAbiHashFor(contentHash) { path ->
             val operation = toolchains.jvm.classpathSnapshottingOperationBuilder(entry).apply {
                 this[GRANULARITY] = ClassSnapshotGranularity.CLASS_LEVEL
+                // Track inline-emitted classes so an ABI change inside an inline body invalidates
+                // dependents. Mirrors the compile-avoidance fingerprinter so both layers compute
+                // the same snapshot bytes (cache files are shared by content hash, so the option
+                // must match across consumers).
+                this[PARSE_INLINED_LOCAL_CLASSES] = true
             }.build()
             val snapshot = buildSession.executeOperation(operation)
             snapshot.saveSnapshot(path)
-        }
+            // Project the per-class ABI hashes into a single rollup. Used as the workspace cache
+            // key component by the compile-avoidance fingerprinter; unused here but cheap to
+            // compute and stored alongside the snapshot file for the fingerprinter's later hits.
+            rollupAbiHash(snapshot.classSnapshots)
+        }.snapshotFile
     }
 
     private fun scriptIcRootFor(scriptIdentity: String, cache: KotlinDslIncrementalCompilationCache): Path =
         cache.scriptsCacheDirectory.resolve(Hashing.hashString(scriptIdentity).toString()).also { it.createDirectories() }
+
+    private fun rollupAbiHash(classSnapshots: Map<String, ClassSnapshot>): HashCode {
+        // Duplicated, by design, in KotlinCompileClasspathFingerprinter — both compute the same
+        // projection of BTA snapshots, but the snapshot files they share by content hash are
+        // populated by whichever layer asks first, so a single shared helper would create a
+        // dependency cycle between the cache module and the BTA-using modules. The projection is
+        // small; keep the two copies in sync.
+        val hasher = Hashing.newHasher()
+        classSnapshots.values
+            .filterIsInstance<AccessibleClassSnapshot>()
+            .forEach { hasher.putLong(it.classAbiHash) }
+        return hasher.hash()
+    }
 
     private fun createPlugins(): List<CompilerPlugin> {
         fun pathOfJar(moduleRegistry: ModuleRegistry, jarName: String): Path? {
