@@ -137,8 +137,7 @@
             "member": "Method org.gradle.process.ProcessForkOptions.getWorkingDirectory()",
             "acceptation": "Renamed lazy property added; eager getWorkingDir() retained as a bridge",
             "changes": [
-                "Method added to interface",
-                "ANNOTATION_ADDED"
+                "Method added to interface"
             ]
         },
         {

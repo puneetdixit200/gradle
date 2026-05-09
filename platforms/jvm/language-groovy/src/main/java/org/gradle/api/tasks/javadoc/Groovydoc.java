@@ -23,6 +23,7 @@ import org.gradle.api.file.FileSystemOperations;
 import org.gradle.api.file.FileTree;
 import org.gradle.api.internal.tasks.GroovydocAntAction;
 import org.gradle.api.internal.tasks.GroovydocParameters;
+import org.gradle.api.model.ReplacedBy;
 import org.gradle.api.provider.Property;
 import org.gradle.api.provider.SetProperty;
 import org.gradle.api.resources.TextResource;
@@ -158,7 +159,7 @@ public abstract class Groovydoc extends SourceTask {
      *
      * @return The directory to generate the documentation into
      */
-    @Internal
+    @ReplacedBy("destinationDirectory")
     @NotToBeReplacedByLazyProperty(because = "Bridge for backward compatibility, use getDestinationDirectory() instead", willBeDeprecated = true)
     public File getDestinationDir() {
         return getDestinationDirectory().isPresent() ? getDestinationDirectory().get().getAsFile() : null;

@@ -33,6 +33,7 @@ import org.gradle.api.internal.plugins.UnixStartScriptGenerator;
 import org.gradle.api.internal.plugins.WindowsStartScriptGenerator;
 import org.gradle.api.jvm.ModularitySpec;
 import org.gradle.api.model.ObjectFactory;
+import org.gradle.api.model.ReplacedBy;
 import org.gradle.api.provider.ListProperty;
 import org.gradle.api.provider.Property;
 import org.gradle.api.resources.TextResource;
@@ -44,7 +45,6 @@ import org.gradle.api.tasks.Optional;
 import org.gradle.api.tasks.OutputDirectory;
 import org.gradle.api.tasks.TaskAction;
 import org.gradle.internal.deprecation.DeprecationLogger;
-import java.io.File;
 import org.gradle.internal.instrumentation.api.annotations.NotToBeReplacedByLazyProperty;
 import org.gradle.internal.instrumentation.api.annotations.ReplacesEagerProperty;
 import org.gradle.internal.instrumentation.api.annotations.ToBeReplacedByLazyProperty;
@@ -58,6 +58,7 @@ import org.gradle.work.DisableCachingByDefault;
 import org.jspecify.annotations.Nullable;
 
 import javax.inject.Inject;
+import java.io.File;
 import java.util.Collections;
 import java.util.stream.Collectors;
 
@@ -214,7 +215,7 @@ public abstract class CreateStartScripts extends ConventionTask {
     /**
      * Returns the full path to the Unix script. The target directory is represented by the output directory, the file name is the application name without a file extension.
      */
-    @Internal
+    @ReplacedBy("unixScriptFile")
     @NotToBeReplacedByLazyProperty(because = "Bridge for backward compatibility, use getUnixScriptFile() instead", willBeDeprecated = true)
     public File getUnixScript() {
         return getUnixScriptFile().isPresent() ? getUnixScriptFile().get().getAsFile() : null;
@@ -236,7 +237,7 @@ public abstract class CreateStartScripts extends ConventionTask {
     /**
      * Returns the full path to the Windows script. The target directory is represented by the output directory, the file name is the application name plus the file extension .bat.
      */
-    @Internal
+    @ReplacedBy("windowsScriptFile")
     @NotToBeReplacedByLazyProperty(because = "Bridge for backward compatibility, use getWindowsScriptFile() instead", willBeDeprecated = true)
     public File getWindowsScript() {
         return getWindowsScriptFile().isPresent() ? getWindowsScriptFile().get().getAsFile() : null;
@@ -256,7 +257,7 @@ public abstract class CreateStartScripts extends ConventionTask {
     /**
      * The directory to write the scripts into.
      */
-    @Internal
+    @ReplacedBy("outputDirectory")
     @Nullable
     @NotToBeReplacedByLazyProperty(because = "Bridge for backward compatibility, use getOutputDirectory() instead", willBeDeprecated = true)
     public File getOutputDir() {

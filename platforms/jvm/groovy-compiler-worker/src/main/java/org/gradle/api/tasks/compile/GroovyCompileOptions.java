@@ -20,6 +20,7 @@ import org.gradle.api.Action;
 import org.gradle.api.file.DirectoryProperty;
 import org.gradle.api.file.RegularFileProperty;
 import org.gradle.api.model.ObjectFactory;
+import org.gradle.api.model.ReplacedBy;
 import org.gradle.api.provider.ListProperty;
 import org.gradle.api.provider.MapProperty;
 import org.gradle.api.provider.Property;
@@ -163,7 +164,7 @@ public abstract class GroovyCompileOptions implements Serializable {
     /**
      * Returns the path to the groovy configuration file.
      */
-    @Internal
+    @ReplacedBy("configurationScriptFile")
     @Nullable
     @NotToBeReplacedByLazyProperty(because = "Bridge for backward compatibility, use getConfigurationScriptFile() instead", willBeDeprecated = true)
     public File getConfigurationScript() {
@@ -273,7 +274,7 @@ public abstract class GroovyCompileOptions implements Serializable {
      * Returns the directory where Java stubs for Groovy classes will be stored during Java/Groovy joint
      * compilation. Defaults to {@code null}, in which case a temporary directory will be used.
      */
-    @Internal
+    @ReplacedBy("stubDirectory")
     @NotToBeReplacedByLazyProperty(because = "Bridge for backward compatibility, use getStubDirectory() instead", willBeDeprecated = true)
     public File getStubDir() {
         return getStubDirectory().isPresent() ? getStubDirectory().get().getAsFile() : null;

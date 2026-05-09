@@ -20,6 +20,7 @@ import org.gradle.api.DefaultTask;
 import org.gradle.api.InvalidUserDataException;
 import org.gradle.api.file.RegularFileProperty;
 import org.gradle.api.model.ObjectFactory;
+import org.gradle.api.model.ReplacedBy;
 import org.gradle.api.publish.ivy.IvyModuleDescriptorSpec;
 import org.gradle.api.publish.ivy.internal.publication.IvyModuleDescriptorSpecInternal;
 import org.gradle.api.publish.ivy.internal.tasks.IvyDescriptorFileGenerator;
@@ -79,7 +80,7 @@ public abstract class GenerateIvyDescriptor extends DefaultTask {
     /**
      * The file the descriptor will be written to.
      */
-    @Internal
+    @ReplacedBy("destinationFile")
     @NotToBeReplacedByLazyProperty(because = "Bridge for backward compatibility, use getDestinationFile() instead", willBeDeprecated = true)
     public File getDestination() {
         return getDestinationFile().isPresent() ? getDestinationFile().get().getAsFile() : null;

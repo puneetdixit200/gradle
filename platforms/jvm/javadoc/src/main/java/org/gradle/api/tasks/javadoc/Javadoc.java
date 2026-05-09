@@ -255,7 +255,7 @@ public abstract class Javadoc extends SourceTask {
      *
      * @return The directory.
      */
-    @Internal
+    @ReplacedBy("destinationDirectory")
     @Nullable
     @NotToBeReplacedByLazyProperty(because = "Bridge for backward compatibility, use getDestinationDirectory() instead", willBeDeprecated = true)
     public File getDestinationDir() {

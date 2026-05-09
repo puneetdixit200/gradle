@@ -16,9 +16,9 @@
 package org.gradle.process;
 
 import org.gradle.api.file.DirectoryProperty;
+import org.gradle.api.model.ReplacedBy;
 import org.gradle.api.provider.MapProperty;
 import org.gradle.api.provider.Property;
-import org.gradle.api.tasks.Internal;
 import org.gradle.internal.instrumentation.api.annotations.NotToBeReplacedByLazyProperty;
 import org.gradle.internal.instrumentation.api.annotations.ReplacesEagerProperty;
 
@@ -50,7 +50,7 @@ public interface ProcessForkOptions {
      *
      * @return The working directory. Never returns null.
      */
-    @Internal
+    @ReplacedBy("workingDirectory")
     @NotToBeReplacedByLazyProperty(because = "Bridge for backward compatibility, use getWorkingDirectory() instead", willBeDeprecated = true)
     File getWorkingDir();
 
@@ -84,7 +84,6 @@ public interface ProcessForkOptions {
      * @return The working directory property. Never returns null.
      * @since 9.6.0
      */
-    @Internal
     DirectoryProperty getWorkingDirectory();
 
     /**

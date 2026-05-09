@@ -16,6 +16,7 @@
 package org.gradle.api.plugins.quality;
 
 import org.gradle.api.file.DirectoryProperty;
+import org.gradle.api.model.ReplacedBy;
 import org.gradle.api.provider.ListProperty;
 import org.gradle.api.provider.Property;
 import org.gradle.api.tasks.SourceSet;
@@ -68,6 +69,7 @@ public abstract class CodeQualityExtension {
     /**
      * The directory where reports will be generated.
      */
+    @ReplacedBy("reportsDirectory")
     @NotToBeReplacedByLazyProperty(because = "Bridge for backward compatibility, use getReportsDirectory() instead", willBeDeprecated = true)
     public File getReportsDir() {
         return getReportsDirectory().isPresent() ? getReportsDirectory().get().getAsFile() : null;

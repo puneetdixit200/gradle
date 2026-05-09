@@ -20,6 +20,7 @@ import org.gradle.api.file.ConfigurableFileCollection;
 import org.gradle.api.file.DirectoryProperty;
 import org.gradle.api.file.FileTree;
 import org.gradle.api.model.ObjectFactory;
+import org.gradle.api.model.ReplacedBy;
 import org.gradle.api.provider.Property;
 import org.gradle.api.tasks.CacheableTask;
 import org.gradle.api.tasks.Classpath;
@@ -72,7 +73,7 @@ public abstract class ScalaDoc extends SourceTask {
     /**
      * Returns the directory to generate the API documentation into.
      */
-    @Internal
+    @ReplacedBy("destinationDirectory")
     @NotToBeReplacedByLazyProperty(because = "Bridge for backward compatibility, use getDestinationDirectory() instead", willBeDeprecated = true)
     public File getDestinationDir() {
         return getDestinationDirectory().isPresent() ? getDestinationDirectory().get().getAsFile() : null;

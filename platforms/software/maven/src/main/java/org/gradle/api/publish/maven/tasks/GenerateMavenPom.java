@@ -20,6 +20,7 @@ import org.gradle.api.DefaultTask;
 import org.gradle.api.file.RegularFileProperty;
 import org.gradle.api.internal.file.FileResolver;
 import org.gradle.api.model.ObjectFactory;
+import org.gradle.api.model.ReplacedBy;
 import org.gradle.api.publish.maven.MavenPom;
 import org.gradle.api.publish.maven.internal.publication.MavenPomInternal;
 import org.gradle.api.publish.maven.internal.tasks.MavenPomFileGenerator;
@@ -79,7 +80,7 @@ public abstract class GenerateMavenPom extends DefaultTask {
     /**
      * The file the POM will be written to.
      */
-    @Internal
+    @ReplacedBy("destinationFile")
     @NotToBeReplacedByLazyProperty(because = "Bridge for backward compatibility, use getDestinationFile() instead", willBeDeprecated = true)
     public File getDestination() {
         return getDestinationFile().isPresent() ? getDestinationFile().get().getAsFile() : null;
