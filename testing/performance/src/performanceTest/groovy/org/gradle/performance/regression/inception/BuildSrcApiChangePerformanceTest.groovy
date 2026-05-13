@@ -43,6 +43,25 @@ class BuildSrcApiChangePerformanceTest extends AbstractCrossVersionPerformanceTe
     }
 
     def "buildSrc abi change"() {
+        // TODO: this scenario shows a ~1.85× regression vs master with INCREMENTAL_MODE = true,
+        //  dominated by BTA's IC machinery (snapshot diff + lookup state + dirty-file tracking)
+        //  allocating heavily while still concluding "everything is dirty" and doing a full
+        //  recompile per script. The root cause is the random-temp-path-per-compile pattern;
+        //  see the TODO on `withTemporaryScriptFileFor` in
+        //  `kotlin-dsl/.../execution/TemporaryScriptFiles.kt` for the proposed fix.
+        //
+        //  To dig further into the allocation profile after that fix lands (or to verify a
+        //  different cause), capture a JFR recording:
+        //   ./gradlew :performance:largeJavaMultiProjectKotlinDslPerformanceAdHocTest \
+        //       --tests <YourTest> --profiler jfr
+        //  JFR's default profile config records jdk.ObjectAllocationInNewTLAB /
+        //  jdk.ObjectAllocationOutsideTLAB events — sampled allocations with stack traces.
+        //  Output .jfr lands under the perf test's build output. Then either open it in JDK
+        //  Mission Control (JMC) → TLAB Allocations view, or:
+        //   jfr print --events 'jdk.ObjectAllocation*' run.jfr
+        //  JFR also gives GC pause stats in the same recording, so you can correlate "GC time"
+        //  with "biggest allocators."
+
         given:
         setupGradleOpts()
         runner.tasksToRun = ['help']

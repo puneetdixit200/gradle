@@ -54,7 +54,8 @@ import java.nio.file.StandardCopyOption.REPLACE_EXISTING
  *
  * Known limitations:
  *  - Per-entry contents under both directories grow without bound; Gradle's user-home cleanup
- *    reclaims whole cache directories, not entries within an active one.
+ *    reclaims whole cache directories, not entries within an active one. See
+ *    [KotlinDslIncrementalCompilationStore]'s cleanup TODO for the plan.
  *  - The cache root lock does *not* serialize per-script writes. Concurrent compiles of the same
  *    script from two processes sharing `GRADLE_USER_HOME` can corrupt that script's IC working
  *    state; BTA detects the inconsistency on the next compile and recovers by falling back to a

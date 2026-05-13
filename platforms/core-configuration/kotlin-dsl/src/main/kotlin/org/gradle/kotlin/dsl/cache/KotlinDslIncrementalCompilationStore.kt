@@ -36,9 +36,11 @@ import kotlin.io.path.createDirectories
  * compile-avoidance fingerprinter.
  *
  * Layout under `<gradleUserHome>/caches/<gradleVersion>/kotlin-dsl-ic/`:
- *  - `scripts/<scriptHash>/...`        — BTA's per-script IC working state.
- *  - `snapshots/<contentHash>.snapshot` — content-addressed dependency snapshots.
- *  - `<indexedCacheName>.bin`           — IndexedCache backing files (currently `kotlinDslIcSnapshotIndex`).
+ *  - `scripts/<scriptHash>/...`           — BTA's per-script IC working state.
+ *  - `snapshots/<contentHash>.snapshot`   — content-addressed dependency snapshots, shared by
+ *                                           compile avoidance and BTA IC.
+ *  - `kotlinDslClasspathSnapshotIndex.bin` — IndexedCache backing file (content hash → ABI
+ *                                           rollup hash; see [KotlinDslIncrementalCompilationCache]).
  *
  * The cache is opened with [FileLockManager.LockMode.OnDemand] (shared lock by default, exclusive
  * for IndexedCache writes); [close] is invoked by the service registry on shutdown. The lock is
@@ -50,9 +52,21 @@ internal class KotlinDslIncrementalCompilationStore(
     private val inMemoryCacheDecoratorFactory: InMemoryCacheDecoratorFactory,
 ) : Closeable {
 
-    // TODO: register a CacheCleanupStrategy via .withCleanupStrategy(...) to prune stale entries
-    //  inside scripts/ and snapshots/. Gradle's user-home cleanup only operates at the cache-directory
-    //  level and cannot reach inside; without this, both subdirectories grow unboundedly.
+    // TODO: wire fine-grained cache cleanup. Nothing below this cache root is currently pruned —
+    //  Gradle's user-home cleanup only reclaims the whole `kotlin-dsl-ic/` directory after long
+    //  disuse, and three things grow monotonically while it's in use:
+    //   - `scripts/<scriptHash>/`: BTA's per-script IC working state.
+    //   - `snapshots/<contentHash>.snapshot`: every unique jar/class-dir content ever seen.
+    //   - `kotlinDslClasspathSnapshotIndex.bin`: one row per content hash; the in-memory part
+    //     is capped at maxEntriesToKeepInMemory in KotlinDslIncrementalCompilationCache, the
+    //     on-disk file isn't.
+    //  Fix: mirror KotlinDslWorkspaceProvider — inject FineGrainedCacheCleanupStrategyFactory,
+    //  FileAccessTimeJournal, and CacheConfigurationsInternal; open this cache with
+    //  `.withCleanupStrategy(...)`; and update access times in
+    //  KotlinDslIncrementalCompilationCache.snapshotAndAbiHashFor and in BTACompiler's
+    //  scriptIcRootFor so LRU eviction picks the right things to drop. The same pass can also
+    //  sweep orphan `*.snapshot.tmp` files left by JVM crashes mid-write (called out in the
+    //  KotlinDslIncrementalCompilationCache doc).
     private val cache: PersistentCache = cacheBuilderFactory
         .createCacheBuilder("kotlin-dsl-ic")
         .withDisplayName("Kotlin DSL incremental compilation cache")

@@ -642,8 +642,15 @@ private class BTACompiler(val moduleRegistry: ModuleRegistry, classLoader: Class
             // kotlin-dsl never compiles Java sources.
             this[PRECISE_JAVA_TRACKING] = false
 
-            // Redundant with the kotlin-dsl workspace cache: failed compiles never become cached
-            // entries (output dir discarded), so per-file BTA backup is unneeded.
+            // The flag selects a per-compile transactional backup inside BTA — when true,
+            // IncrementalCompilerRunner.createTransaction uses Files.createTempDirectory("kotlin-backups")
+            // and a RecoverableCompilationTransaction so a failed compile can roll back partial
+            // outputs from [destinationDirectory]. It's mid-compile rollback only (fresh temp dir
+            // per call, deleted after commit) — it does *not* persist previous-build outputs across
+            // calls, despite the suggestive name. Off here because per-compile rollback is redundant
+            // with the kotlin-dsl workspace cache: a thrown compile causes the unit of work to fail,
+            // the workspace dir is never published as a cache hit, and the next build retries from
+            // scratch.
             this[BACKUP_CLASSES] = false
 
             // Flush IC state on compile success — saves per-key disk writes during the compile.

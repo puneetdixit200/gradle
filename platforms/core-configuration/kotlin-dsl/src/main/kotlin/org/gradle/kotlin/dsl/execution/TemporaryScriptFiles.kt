@@ -20,6 +20,36 @@ import org.gradle.api.internal.file.temp.TemporaryFileProvider
 import java.io.File
 
 
+// TODO: this random-temp-dir-per-compile pattern actively defeats BTA's incremental
+//  compilation when IC is on. BTA's IC uses the source file's absolute path as a primary
+//  key in its source-snapshot / lookup DBs (see `caches-jvm/inputs/source-snapshot.tab`
+//  and `caches-jvm/lookups/` under each `kotlin-dsl-ic/scripts/<scriptHash>/`), so when
+//  we hand it `<random>/build.gradle.kts` for the same script every build, IC treats each
+//  iteration as a brand-new source file → adds it to `changedFiles.modified` →
+//  CompilationMode.Incremental with the script as dirty → full recompile of every
+//  affected script. This is the dominant contributor to the IC-on/ABI-change regression
+//  measured on `largeJavaMultiProjectKotlinDsl` (~1.85× master); IC pays its diff cost
+//  per script and gets zero benefit because every source looks new to it.
+//
+//  Fix sketch: introduce a sibling helper (proposed `withStableScriptFileFor`) that
+//  materialises the script content at a stable per-(scriptIdentity, stage) path under
+//  the kotlin-dsl IC cache — `kotlin-dsl-ic/scripts/<scriptHash>/sources/<filename>` is
+//  the obvious slot, next to BTA's IC working state for the same identity. Call sites
+//  are `ResidualProgramCompiler.compileStage1` and `Interpreter.kt`'s stage-2 compile.
+//  Use `KotlinDslIncrementalCompilationCache` for the path resolution so both layers
+//  agree on the script-hash key. Keep this `withTemporaryScriptFileFor` helper as the
+//  fallback for any non-IC code path.
+//
+//  Also note: error-message path translation in `ResidualProgramCompiler.compileScript`
+//  currently maps the temp path → original path so user-facing compile errors show the
+//  project path, not the temp one. With a stable path it must learn about that path too,
+//  otherwise errors will report `<gradleUserHome>/caches/.../sources/build.gradle.kts`
+//  rather than the project's `build.gradle.kts`.
+//
+//  An attempt at the fix during the IC investigation (not committed) ran into a
+//  FileNotFoundException at the stable path that wasn't fully diagnosed — `writeText`
+//  appeared to run but BTA couldn't read the file. Worth a fresh look with BTA
+//  build-report logging enabled to see the exact path BTA tries.
 internal
 inline fun <T> TemporaryFileProvider.withTemporaryScriptFileFor(scriptPath: String, scriptText: String, action: (File) -> T): T =
     createTemporaryDirectory("gradle-kotlin-dsl-", null).let { tempDir ->
