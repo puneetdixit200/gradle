@@ -16,11 +16,12 @@
 
 package org.gradle.internal.operations;
 
+import org.gradle.internal.work.SubmissionQueue;
 import org.jspecify.annotations.Nullable;
 
 public interface BuildOperationQueueFactory {
     <T extends BuildOperation> BuildOperationQueue<T> create(
-        BuildOperationExecutionContext executor,
+        SubmissionQueue submissionQueue,
         boolean allowAccessToProjectState,
         BuildOperationQueue.QueueWorker<T> worker,
         @Nullable BuildOperationRef parent

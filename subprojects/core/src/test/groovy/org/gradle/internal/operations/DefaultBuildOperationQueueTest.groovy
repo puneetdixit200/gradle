@@ -17,26 +17,26 @@
 package org.gradle.internal.operations
 
 import org.gradle.api.GradleException
-import org.gradle.internal.Factory
-import org.gradle.internal.concurrent.ExecutorPolicy
-import org.gradle.internal.concurrent.ManagedExecutor
-import org.gradle.internal.concurrent.ManagedExecutorImpl
 import org.gradle.internal.resources.DefaultResourceLockCoordinationService
 import org.gradle.internal.resources.ResourceLockCoordinationService
 import org.gradle.internal.work.DefaultWorkerLeaseService
 import org.gradle.internal.work.DefaultWorkerLimits
 import org.gradle.internal.work.ResourceLockStatistics
+import org.gradle.internal.work.WorkerLeaseQueueExecutor
 import org.gradle.internal.work.WorkerLeaseRegistry
 import org.gradle.internal.work.WorkerLeaseService
+import org.gradle.internal.work.WorkerLoop
 import spock.lang.Issue
 import spock.lang.Specification
 import spock.lang.Timeout
 
 import java.util.concurrent.CountDownLatch
+import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
 
+@Timeout(value = 30, unit = TimeUnit.SECONDS)
 class DefaultBuildOperationQueueTest extends Specification {
 
     public static final String LOG_LOCATION = "<log location>"
@@ -72,23 +72,30 @@ class DefaultBuildOperationQueueTest extends Specification {
     BuildOperationQueue operationQueue
     WorkerLeaseService workerRegistry
     WorkerLeaseRegistry.WorkerLeaseCompletion lease
+    WorkerLeaseQueueExecutor workerLeaseExecutor
+    ExecutorService backingExecutor
 
     void setupQueue(int threads) {
         coordinationService = new DefaultResourceLockCoordinationService()
         workerRegistry = new DefaultWorkerLeaseService(coordinationService, new DefaultWorkerLimits(threads), ResourceLockStatistics.NO_OP) {}
         workerRegistry.startProjectExecution(true)
         lease = workerRegistry.startWorker()
-        def executionContext = new BuildOperationExecutionContext(
-            new ManagedExecutorImpl(Executors.newFixedThreadPool(threads), new ExecutorPolicy.CatchAndRecordFailures()),
-            threads,
-            true
-        )
-        operationQueue = new DefaultBuildOperationQueue(false, workerRegistry, executionContext, new SimpleWorker(), null)
+
+        backingExecutor = Executors.newCachedThreadPool()
+        workerLeaseExecutor = new WorkerLeaseQueueExecutor(coordinationService, workerRegistry, backingExecutor, threads, threads * 2)
+        operationQueue = new DefaultBuildOperationQueue(false, workerRegistry, workerLeaseExecutor.createSubmissionQueue(), new SimpleWorker(), null)
     }
 
-    def "cleanup"() {
+    def cleanup() {
+        // ORDER MATTERS. shutdown() flips shouldContinue but does not call notifyStateChange,
+        // so any starved worker still blocked acquiring a lease will not wake from shutdown alone.
+        // Releasing the lease next triggers notifyStateChange, the worker re-evaluates
+        // shouldContinue (now false), and exits its lock-acquisition retry loop.
+        workerLeaseExecutor?.shutdown()
         lease?.leaseFinish()
-        workerRegistry.stop()
+        backingExecutor?.shutdown()
+        backingExecutor?.awaitTermination(15, TimeUnit.SECONDS)
+        workerRegistry?.stop()
     }
 
     def "executes all #runs operations in #threads threads"() {
@@ -116,64 +123,6 @@ class DefaultBuildOperationQueueTest extends Specification {
         5    | 1
         5    | 4
         5    | 10
-    }
-
-    def "does not submit more work processors than #threads threads"() {
-        given:
-        setupQueue(threads)
-        lease.leaseFinish() // Release worker lease to allow operation to run, when there is max 1 worker thread
-
-        def expectedWorkerCount = Math.min(runs, threads)
-        def workersStarted = new AtomicInteger()
-        def startedLatch = new CountDownLatch(expectedWorkerCount)
-        def releaseLatch = new CountDownLatch(1)
-        def operationAction = {
-            if (workersStarted.get() < expectedWorkerCount) {
-                println "started worker in thread ${Thread.currentThread().id} (waiting for ${expectedWorkerCount - workersStarted.incrementAndGet()}).."
-            }
-        }
-        def executor = Mock(ManagedExecutor)
-        def delegateExecutor = Executors.newFixedThreadPool(threads)
-        def executionContext = new BuildOperationExecutionContext(
-            executor,
-            threads,
-            true
-        )
-        operationQueue = new DefaultBuildOperationQueue(false, workerRegistry, executionContext, new SimpleWorker(), null)
-
-        println "expecting ${expectedWorkerCount} concurrent work processors to be started..."
-
-        when:
-        def waitForCompletionThread = new Thread({
-            workerRegistry.runAsWorkerThread {
-                runs.times { operationQueue.add(new SynchronizedBuildOperation(operationAction, startedLatch, releaseLatch)) }
-                operationQueue.waitForCompletion()
-            }
-        })
-        waitForCompletionThread.start()
-
-        and:
-        startedLatch.await(30, TimeUnit.SECONDS)
-        releaseLatch.countDown()
-
-        and:
-        waitForCompletionThread.join(30000)
-
-        then:
-        !waitForCompletionThread.alive
-        // The main thread sometimes processes items when there are more items than threads available, so
-        // we may only submit workerCount - 1 work processors, but we should never submit more than workerCount
-        ((expectedWorkerCount-1)..expectedWorkerCount) * executor.execute(_) >> { args -> delegateExecutor.execute(args[0]) }
-
-        where:
-        runs | threads
-        1    | 1
-        1    | 4
-        1    | 10
-        5    | 1
-        5    | 4
-        5    | 10
-        20   | 10
     }
 
     def "cannot use operation queue once it has completed"() {
@@ -241,31 +190,17 @@ class DefaultBuildOperationQueueTest extends Specification {
 
         given:
         setupQueue(threads)
-        lease.leaseFinish() // Release worker lease to allow operation to run, when there is max 1 worker thread
+        lease.leaseFinish()
+        lease = null
 
         when:
-        def waitForCompletionThread = new Thread({
-            workerRegistry.runAsWorkerThread {
-                runs.times { operationQueue.add(new SynchronizedBuildOperation(operationAction, startedLatch, releaseLatch)) }
-                operationQueue.waitForCompletion()
-            }
-        })
-        waitForCompletionThread.start()
-
-        and:
-        // wait for operations to begin running
+        runs.times { operationQueue.add(new SynchronizedBuildOperation(operationAction, startedLatch, releaseLatch)) }
         startedLatch.await(30, TimeUnit.SECONDS)
-
-        and:
         operationQueue.cancel()
-
-        and:
-        // release the running operations to complete
         releaseLatch.countDown()
-        waitForCompletionThread.join(30000)
+        operationQueue.waitForCompletion()
 
         then:
-        !waitForCompletionThread.alive
         expectedInvocations * operationAction.run()
 
         where:
@@ -279,12 +214,11 @@ class DefaultBuildOperationQueueTest extends Specification {
     }
 
     @Issue("https://github.com/gradle/gradle/issues/37613")
-    @Timeout(value = 30, unit = TimeUnit.SECONDS)
     def "workers do not pull operations without a lease, and main thread can progress the queue"() {
         given:
         // Slightly modified from setupQueue to allow certain injection points.
         def mainThread = Thread.currentThread()
-        def workerStartedRetrying = new CountDownLatch(1)
+        def workerStartedLoop = new CountDownLatch(1)
         def executedByMain = new AtomicInteger()
         def executedByOther = new AtomicInteger()
         def recordingWorker = { TestBuildOperation op ->
@@ -299,31 +233,29 @@ class DefaultBuildOperationQueueTest extends Specification {
         coordinationService = new DefaultResourceLockCoordinationService()
         workerRegistry = new DefaultWorkerLeaseService(coordinationService, new DefaultWorkerLimits(1), ResourceLockStatistics.NO_OP) {
             @Override
-            <T> Optional<T> tryRunAsWorkerThread(Factory<T> action) {
-                // Called repeatedly from the retry loop; CountDownLatch tolerates extra countDown() calls.
+            void runWorkerLoop(WorkerLoop loop) {
+                // Called once per spawned worker; signal that the worker thread has entered the loop
+                // and is about to block trying to acquire a lease (since the main thread holds the only one).
                 if (Thread.currentThread() !== mainThread) {
-                    workerStartedRetrying.countDown()
+                    workerStartedLoop.countDown()
                 }
-                return super.tryRunAsWorkerThread(action)
+                super.runWorkerLoop(loop)
             }
         }
         workerRegistry.startProjectExecution(true)
-        // Keep the lease on the main thread so the spawned worker starves on runAsWorkerThread.
+        // Keep the lease on the main thread so the spawned worker starves on runWorkerLoop.
         lease = workerRegistry.startWorker()
-        def executionContext = new BuildOperationExecutionContext(
-            new ManagedExecutorImpl(Executors.newFixedThreadPool(1), new ExecutorPolicy.CatchAndRecordFailures()),
-            1,
-            true
-        )
-        operationQueue = new DefaultBuildOperationQueue(false, workerRegistry, executionContext, recordingWorker, null)
+        backingExecutor = Executors.newCachedThreadPool()
+        workerLeaseExecutor = new WorkerLeaseQueueExecutor(coordinationService, workerRegistry, backingExecutor, 1, 2)
+        operationQueue = new DefaultBuildOperationQueue(false, workerRegistry, workerLeaseExecutor.createSubmissionQueue(), recordingWorker, null)
 
         when:
         operationQueue.add(new Success())
 
         and:
-        // Wait until the worker has tried and failed to acquire a lease.
+        // Wait until the worker has entered runWorkerLoop and is blocked acquiring a lease.
         // This ensures that the main thread will be needed to progress the queue.
-        assert workerStartedRetrying.await(10, TimeUnit.SECONDS)
+        assert workerStartedLoop.await(10, TimeUnit.SECONDS)
 
         and:
         operationQueue.waitForCompletion()
@@ -331,48 +263,6 @@ class DefaultBuildOperationQueueTest extends Specification {
         then:
         executedByMain.get() + executedByOther.get() == 1
         executedByMain.get() == 1
-    }
-
-    @Timeout(value = 30, unit = TimeUnit.SECONDS)
-    def "starved worker exits via shouldExitWithExtraWorkerInvalidation when the queue is cancelled"() {
-        given:
-        def mainThread = Thread.currentThread()
-        def workerStartedRetrying = new CountDownLatch(1)
-        coordinationService = new DefaultResourceLockCoordinationService()
-        workerRegistry = new DefaultWorkerLeaseService(coordinationService, new DefaultWorkerLimits(1), ResourceLockStatistics.NO_OP) {
-            @Override
-            <T> Optional<T> tryRunAsWorkerThread(Factory<T> action) {
-                if (Thread.currentThread() !== mainThread) {
-                    workerStartedRetrying.countDown()
-                }
-                return super.tryRunAsWorkerThread(action)
-            }
-        }
-        workerRegistry.startProjectExecution(true)
-        // Hold the only lease on the main thread so the spawned worker is starved.
-        lease = workerRegistry.startWorker()
-        def underlyingExecutor = Executors.newFixedThreadPool(1)
-        def executionContext = new BuildOperationExecutionContext(
-            new ManagedExecutorImpl(underlyingExecutor, new ExecutorPolicy.CatchAndRecordFailures()),
-            1,
-            true
-        )
-        operationQueue = new DefaultBuildOperationQueue(false, workerRegistry, executionContext, new SimpleWorker(), null)
-
-        when:
-        operationQueue.add(new Success())
-        // Wait for the spawned worker to enter its lease-retry loop.
-        assert workerStartedRetrying.await(10, TimeUnit.SECONDS)
-
-        and:
-        operationQueue.cancel()
-
-        and:
-        underlyingExecutor.shutdown()
-        def terminated = underlyingExecutor.awaitTermination(15, TimeUnit.SECONDS)
-
-        then:
-        terminated
     }
 
     static class SynchronizedBuildOperation extends TestBuildOperation {
