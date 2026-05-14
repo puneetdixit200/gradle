@@ -548,9 +548,9 @@ processResources {
 
 === Potential breaking changes
 
-==== Upgrade to Kotlin 2.4.0-Beta2
+==== Upgrade to Kotlin 2.4.0-RC
 
-The embedded Kotlin has been upgraded from 2.3.20 to link:https://github.com/JetBrains/kotlin/releases/tag/v2.4.0-Beta2[Kotlin 2.4.0-Beta2].
+The embedded Kotlin has been upgraded from 2.3.20 to link:https://github.com/JetBrains/kotlin/releases/tag/v2.4.0-RC[Kotlin 2.4.0-RC].
 
 [[kotlin_dsl_delegated_properties]]
 ==== Deprecation of Kotlin DSL delegated properties
