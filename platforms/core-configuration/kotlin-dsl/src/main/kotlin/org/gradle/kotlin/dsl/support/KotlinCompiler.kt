@@ -603,7 +603,7 @@ private class BTACompiler(val moduleRegistry: ModuleRegistry, classLoader: Class
         this[X_SKIP_METADATA_VERSION_CHECK] = compilerOptions.skipMetadataVersionCheck
         this[X_SKIP_PRERELEASE_CHECK] = true
         this[X_ALLOW_UNSTABLE_DEPENDENCIES] = true
-        this[JVM_DEFAULT] = JvmDefaultMode.ENABLE
+        this[JVM_DEFAULT] = JvmDefaultMode.ENABLE // TODO: is this right? in many other places we've been using -Xjvm-default=all and "all" = JvmDefaultMode.NO_COMPATIBILITY
 
         this.also { // apply java type enhancement settings
             it[X_JSR305] = listOf(Jsr305.Global(Jsr305.Mode.STRICT), Jsr305.UnderMigration(Jsr305.Mode.STRICT))
