@@ -14,16 +14,16 @@
  * limitations under the License.
  */
 
-import com.gradleup.gr8.EmbeddedJarTask
-import com.gradleup.gr8.Gr8Task
+import com.gradleup.gr8.FilterTransform
 import gradlebuild.basics.launcherDebuggingIsEnabled
+import org.gradle.api.artifacts.type.ArtifactTypeDefinition
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
 import java.util.jar.Attributes
 
 plugins {
     id("gradlebuild.distribution.api-java")
-    id("com.gradleup.gr8") version "0.10"
+    id("com.gradleup.gr8") version "0.11.2"
     id("gradlebuild.cross-version-tests")
 }
 
@@ -88,23 +88,27 @@ val executableJar = tasks.register<Jar>("executableJar") {
 // Using Gr8 plugin with ProGuard to minify the wrapper JAR.
 // This minified JAR is added to the project root when the wrapper task is used.
 // It is embedded in the main JAR as a resource called `/gradle-wrapper.jar.`
-gr8 {
-    create("gr8") {
-        // TODO This should work by passing `executableJar` directly to th Gr8 plugin
-        programJar(executableJar.flatMap { it.archiveFile })
-        archiveName("gradle-wrapper.jar")
-        configuration("runtimeClasspath")
-        proguardFile("src/main/proguard/wrapper.pro")
-        // Exclude META-INF resources from Guava etc. added via transitive dependencies
-        exclude("META-INF/.*")
-        // Exclude properties files from dependency subprojects
-        exclude("gradle-.*-classpath.properties")
-    }
-}
+gr8.registerFilterTransform(listOf("META-INF/.*", "gradle-.*-classpath.properties"))
 
-// TODO This dependency should be configured by the Gr8 plugin
-tasks.named<EmbeddedJarTask>("gr8EmbeddedJar") {
-    dependsOn(executableJar)
+val filteredRuntimeClasspath = configurations.runtimeClasspath.get().incoming.artifactView {
+    attributes.attribute(ArtifactTypeDefinition.ARTIFACT_TYPE_ATTRIBUTE, FilterTransform.artifactType)
+}.files
+
+val shadowedWrapperJar = gr8.create("gr") {
+    addProgramJarsFrom(executableJar.flatMap { it.archiveFile })
+    addProgramJarsFrom(filteredRuntimeClasspath)
+    proguardFile("src/main/proguard/wrapper.pro")
+    // gr8 0.11.2's Maven-coordinate r8Version path is broken (always pins r8:8.5.35 regardless
+    // of the override). The SHA path correctly downloads the requested R8 commit jar from
+    // https://storage.googleapis.com/r8-releases/raw/main/<sha>/r8.jar — use that to pull a
+    // recent R8 that understands class file major version 69 (JDK 25 bytecode).
+    r8Version("f93c3188ebd0f0c66506306fc41c35104d1f7ce0")
+    // Read JDK system classes from a JDK 17 toolchain rather than the build JVM. This decouples
+    // the wrapper minification from whichever JDK builds Gradle and keeps R8's input on a
+    // class-file version it has always supported.
+    systemClassesToolchain {
+        languageVersion.set(JavaLanguageVersion.of(17))
+    }
 }
 
 // https://github.com/gradle/gradle/issues/26658
@@ -114,7 +118,7 @@ tasks.named<EmbeddedJarTask>("gr8EmbeddedJar") {
 val copyGr8OutputJarAsGradleWrapperJar = tasks.register("copyGr8OutputJarAsGradleWrapperJar") {
     // Declare file inputs and outputs
     // We use a custom task to not have Copy "own" its output directory when copying a single file
-    val source = tasks.named<Gr8Task>("gr8R8Jar").flatMap { it.outputJar() }
+    val source = shadowedWrapperJar
     val target = layout.buildDirectory.dir("libs").map { it.file("gradle-wrapper.jar") }
 
     inputs.file(source)
@@ -141,7 +145,12 @@ tasks.jar {
     if (launcherDebuggingIsEnabled) { // shadowing and minification prevents debugging
         from(debuggableJar)
     } else {
-        from(tasks.named<Gr8Task>("gr8R8Jar").flatMap { it.outputJar() })
+        // gr8 0.11.2 no longer supports archiveName(...); the shadowed jar is auto-named
+        // wrapper-main-<version>-shadowed.jar. WrapperGenerator.writeWrapperJar() looks the
+        // resource up as `/gradle-wrapper.jar`, so rename the entry on embedding.
+        from(shadowedWrapperJar) {
+            rename { "gradle-wrapper.jar" }
+        }
         dependsOn(copyGr8OutputJarAsGradleWrapperJar)
     }
 }
