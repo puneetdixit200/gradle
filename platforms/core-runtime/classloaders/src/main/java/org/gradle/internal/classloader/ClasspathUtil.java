@@ -24,7 +24,6 @@ import org.gradle.internal.reflect.JavaMethod;
 import org.jspecify.annotations.Nullable;
 
 import java.io.File;
-import java.net.MalformedURLException;
 import java.net.URI;
 import java.net.URISyntaxException;
 import java.net.URL;
@@ -151,14 +150,13 @@ public class ClasspathUtil {
         try {
             return url.toURI();
         } catch (URISyntaxException e) {
-            try {
-                return new URL(url.getProtocol(),
-                               url.getHost(),
-                               url.getPort(),
-                               url.getFile().replace(" ", "%20")).toURI();
-            } catch (MalformedURLException e1) {
-                throw UncheckedException.throwAsUncheckedException(e1);
-            }
+            return new URI(url.getProtocol(),
+                           null,
+                           url.getHost(),
+                           url.getPort(),
+                           url.getFile().replace(" ", "%20"),
+                           null,
+                           null);
         }
     }
 
