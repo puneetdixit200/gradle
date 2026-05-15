@@ -176,6 +176,7 @@ public class DefaultConnection implements ConnectionVersion4,
      * This is used by consumers 4.4 and later
      */
     @Override
+    @SuppressWarnings("overloads")
     public <T> BuildResult<T> run(InternalBuildActionVersion2<T> action, InternalCancellationToken cancellationToken, BuildParameters operationParameters)
         throws org.gradle.tooling.internal.protocol.BuildExceptionVersion1, InternalUnsupportedBuildArgumentException, IllegalStateException {
         ProviderOperationParameters providerParameters = validateAndConvert(operationParameters);
