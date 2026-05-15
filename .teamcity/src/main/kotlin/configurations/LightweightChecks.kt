@@ -1,6 +1,6 @@
 package configurations
 
-import common.BuildToolBuildJvm
+import common.AGENT_JAVA_BINARY
 import common.DefaultJvm
 import common.JvmVendor
 import common.JvmVersion
@@ -37,7 +37,7 @@ class LightweightChecks(
             description = "Lightweight checks that don't depend on other builds"
 
             val os = os
-            val defaultJavaBinary = "${javaHome(BuildToolBuildJvm, os)}/bin/java"
+            val defaultJavaBinary = AGENT_JAVA_BINARY
 
             applyDefaultSettings(artifactRuleOverride = "")
 
