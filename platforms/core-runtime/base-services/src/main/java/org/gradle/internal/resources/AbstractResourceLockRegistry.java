@@ -98,7 +98,7 @@ public abstract class AbstractResourceLockRegistry<K, T extends ResourceLock> im
     }
 
     private ThreadLockDetails<T> detailsForCurrentThread() {
-        long id = Thread.currentThread().getId();
+        long id = Thread.currentThread().threadId();
         ThreadLockDetails<T> lockDetails = threadLocks.get(id);
         if (lockDetails == null) {
             lockDetails = new ThreadLockDetails<T>();
@@ -109,7 +109,7 @@ public abstract class AbstractResourceLockRegistry<K, T extends ResourceLock> im
 
     @Override
     public void lockReleased(ResourceLock resourceLock) {
-        ThreadLockDetails<T> lockDetails = threadLocks.get(Thread.currentThread().getId());
+        ThreadLockDetails<T> lockDetails = threadLocks.get(Thread.currentThread().threadId());
         if (lockDetails == null || !lockDetails.mayChange) {
             throw new IllegalStateException("This thread may not release any locks.");
         }
