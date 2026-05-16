@@ -97,8 +97,9 @@ public abstract class AbstractResourceLockRegistry<K, T extends ResourceLock> im
         return !details.locks.isEmpty();
     }
 
+    @SuppressWarnings("deprecation") // Thread.getId() is deprecated since JDK 19, but the replacement Thread.threadId() does not exist on JDK 17 (production target).
     private ThreadLockDetails<T> detailsForCurrentThread() {
-        long id = Thread.currentThread().threadId();
+        long id = Thread.currentThread().getId();
         ThreadLockDetails<T> lockDetails = threadLocks.get(id);
         if (lockDetails == null) {
             lockDetails = new ThreadLockDetails<T>();
@@ -108,8 +109,9 @@ public abstract class AbstractResourceLockRegistry<K, T extends ResourceLock> im
     }
 
     @Override
+    @SuppressWarnings("deprecation") // Thread.getId() is deprecated since JDK 19, but the replacement Thread.threadId() does not exist on JDK 17 (production target).
     public void lockReleased(ResourceLock resourceLock) {
-        ThreadLockDetails<T> lockDetails = threadLocks.get(Thread.currentThread().threadId());
+        ThreadLockDetails<T> lockDetails = threadLocks.get(Thread.currentThread().getId());
         if (lockDetails == null || !lockDetails.mayChange) {
             throw new IllegalStateException("This thread may not release any locks.");
         }
