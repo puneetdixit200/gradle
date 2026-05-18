@@ -29,11 +29,14 @@ import org.gradle.api.tasks.Internal;
 import org.gradle.api.tasks.Nested;
 import org.gradle.api.tasks.Optional;
 import org.gradle.internal.HasInternalProtocol;
+import org.gradle.internal.instrumentation.api.annotations.ReplacedAccessor;
 import org.gradle.internal.instrumentation.api.annotations.ReplacesEagerProperty;
 import org.jspecify.annotations.Nullable;
 
 import java.util.List;
 import java.util.Map;
+
+import static org.gradle.internal.instrumentation.api.annotations.ReplacedAccessor.AccessorType.GETTER;
 
 /**
  * <p>Specifies the options to use to fork a Java process.</p>
@@ -219,7 +222,7 @@ public interface JavaForkOptions extends ProcessForkOptions {
      */
     @Input
     @Optional
-    @ReplacesEagerProperty(originalType = boolean.class)
+    @ReplacesEagerProperty(replacedAccessors = @ReplacedAccessor(value = GETTER, name = "getEnableAssertions", originalType = boolean.class))
     Property<Boolean> getEnableAssertions();
 
     /**
@@ -239,7 +242,7 @@ public interface JavaForkOptions extends ProcessForkOptions {
      * {@link #debugOptions(Action)}.
      */
     @Input
-    @ReplacesEagerProperty(originalType = boolean.class)
+    @ReplacesEagerProperty(replacedAccessors = @ReplacedAccessor(value = GETTER, name = "getDebug", originalType = boolean.class))
     Property<Boolean> getDebug();
 
     /**
