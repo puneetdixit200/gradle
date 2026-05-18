@@ -136,6 +136,7 @@ class ConfigurationCacheKeyTest {
 
     @Test
     fun `cache key ignores --tests value`() {
+        ExecutionTimeOnlyOptionsManifest.write(testDirectoryProvider.testDirectory, setOf("tests"))
         assertThat(
             cacheKeyStringFromStartParameter {
                 setTaskNames(listOf("test", "--tests", "Foo"))
@@ -165,6 +166,21 @@ class ConfigurationCacheKeyTest {
                     setTaskNames(listOf("test", "--tests=Bar"))
                 }
             )
+        )
+    }
+
+    @Test
+    fun `cache key includes --tests value when manifest is empty`() {
+        // No manifest written; candidate set is empty; --tests participates in the key.
+        assertThat(
+            cacheKeyStringFromStartParameter {
+                setTaskNames(listOf("test", "--tests", "Foo"))
+            },
+            not(equalTo(
+                cacheKeyStringFromStartParameter {
+                    setTaskNames(listOf("test", "--tests", "Bar"))
+                }
+            ))
         )
     }
 
