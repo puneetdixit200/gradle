@@ -1488,6 +1488,74 @@ git add . && git commit -m "Test B8: manifest deletion forces re-warmup"
 
 ---
 
+## Task 23b: Test B9 — composite-build limitation demo
+
+This test documents the v1 design choice: composite builds do **not** benefit from the optimization. It's an explicit regression marker against the current branch's pre-redesign behavior (which did optimize composite). If we later remove the limitation, this test gets inverted.
+
+**Files:**
+- Modify: `platforms/core-configuration/configuration-cache/src/integTest/groovy/org/gradle/internal/cc/impl/ExecutionTimeOnlyOptionsIntegrationTest.groovy`
+
+- [ ] **Step 1: Add the helper that builds a composite layout**
+
+Append to the test class (above the closing `}`):
+
+```groovy
+private void setupCompositeWithTestLikeTaskInIncludedBuild() {
+    settingsFile << "includeBuild('app')\n"
+    file('app/settings.gradle') << ''
+    file('app/build.gradle') << """
+        import org.gradle.api.tasks.options.Option
+
+        abstract class MyTestLikeTask extends DefaultTask {
+            @Input String tests = ""
+            @Option(option = "tests", executionTime = true, description = "Test-like option")
+            void setTests(String tests) { this.tests = tests }
+            @TaskAction
+            void run() { println "MyTestLikeTask tests=" + tests }
+        }
+
+        tasks.register('myTestLike', MyTestLikeTask)
+    """
+}
+```
+
+- [ ] **Step 2: Add the test method**
+
+```groovy
+def "B9: v1 composite-build limitation — root invocation of an included-build's executionTime task does not reuse CC across --tests changes"() {
+    given:
+    setupCompositeWithTestLikeTaskInIncludedBuild()
+
+    when: "warmup invocations"
+    configurationCacheRun ":app:myTestLike", "--tests", "A"
+    configurationCacheRun ":app:myTestLike", "--tests", "A"
+
+    and: "third invocation with a different --tests value"
+    configurationCacheRun ":app:myTestLike", "--tests", "B"
+
+    then: "v1 does not optimize composite — every value change misses"
+    outputContains(CC_NOT_REUSED)
+    outputDoesNotContain(CC_REUSED)
+    outputContains("MyTestLikeTask tests=B")
+}
+```
+
+- [ ] **Step 3: Run the test**
+
+```bash
+./gradlew :configuration-cache:integTest --tests "org.gradle.internal.cc.impl.ExecutionTimeOnlyOptionsIntegrationTest.B9*"
+```
+Expected: PASS — the third invocation should NOT log "Reusing configuration cache." because the included-build's tasks don't appear in the root build's manifest in v1, so `--tests` tokens for `:app:myTestLike` are never stripped from the root's CC key.
+
+- [ ] **Step 4: Commit**
+
+```bash
+git add platforms/core-configuration/configuration-cache/src/integTest/groovy/org/gradle/internal/cc/impl/ExecutionTimeOnlyOptionsIntegrationTest.groovy
+git commit -m "Test B9: composite-build CC reuse is not optimized in v1"
+```
+
+---
+
 ## Task 24: Re-run all CC integ tests for regressions
 
 - [ ] **Step 1: Run the full configuration-cache integTest suite**
