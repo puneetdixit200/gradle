@@ -94,5 +94,5 @@ public @interface Option {
      * @return Whether this option's value is execution-time-only.
      * @since 9.6
      */
-    boolean executionTime() default false;
+    boolean executionTimeOnly() default false;
 }

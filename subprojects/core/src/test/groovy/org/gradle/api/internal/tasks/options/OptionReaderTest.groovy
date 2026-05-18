@@ -943,7 +943,7 @@ class OptionReaderTest extends Specification {
         ABC, DEF
     }
 
-    def "boolean option opposite form inherits executionTime"() {
+    def "boolean option opposite form inherits executionTimeOnly"() {
         when:
         List<OptionDescriptor> options = TaskOptionsGenerator.generate(new BooleanExecutionTimeTask(), reader).getAll()
 
@@ -957,12 +957,12 @@ class OptionReaderTest extends Specification {
     }
 
     public static class BooleanExecutionTimeTask {
-        @Option(option = "etBool", description = "ExecTime boolean", executionTime = true)
+        @Option(option = "etBool", description = "ExecTime boolean", executionTimeOnly = true)
         public void setEtBool(boolean value) {}
     }
 
     // Re-enabled in Task 5 once OptionDescriptor.executionTimeOnly is plumbed through.
-    // def "reads executionTime flag from @Option annotation"() {
+    // def "reads executionTimeOnly flag from @Option annotation"() {
     //     when:
     //     List<OptionDescriptor> options = reader.getOptions(new TestTaskWithExecutionTimeOption())
     //
@@ -972,7 +972,7 @@ class OptionReaderTest extends Specification {
     // }
     //
     // public static class TestTaskWithExecutionTimeOption {
-    //     @Option(option = "etOption", description = "Execution-time only", executionTime = true)
+    //     @Option(option = "etOption", description = "Execution-time only", executionTimeOnly = true)
     //     public void setEt(String value) {}
     //
     //     @Option(option = "configOption", description = "Config-time default")

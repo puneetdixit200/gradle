@@ -2,9 +2,9 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Replace the hardcoded `ExecutionTimeOnlyOptions.NAMES` set with an annotation-driven mechanism (`@Option(executionTime = true)`) backed by a persisted per-root-build manifest and load-time validation.
+**Goal:** Replace the hardcoded `ExecutionTimeOnlyOptions.NAMES` set with an annotation-driven mechanism (`@Option(executionTimeOnly = true)`) backed by a persisted per-root-build manifest and load-time validation.
 
-**Architecture:** `@Option` grows a new `executionTime` field plumbed through `OptionElement` → `OptionDescriptor`. After every successful configuration the root build writes a manifest of executionTime-true option names to `.gradle/configuration-cache/execution-time-only-options.txt`. `ConfigurationCacheKey` reads the manifest and strips matching tokens before hashing. On CC load, validation walks each `LocalTaskNode`; if any task recognizes a stripped option without declaring it executionTime, the load aborts via exception and the orchestrator falls through to a full configuration. The hardcoded `NAMES` constant is deleted.
+**Architecture:** `@Option` grows a new `executionTimeOnly` field plumbed through `OptionElement` → `OptionDescriptor`. After every successful configuration the root build writes a manifest of executionTimeOnly option names to `.gradle/configuration-cache/execution-time-only-options.txt`. `ConfigurationCacheKey` reads the manifest and strips matching tokens before hashing. On CC load, validation walks each `LocalTaskNode`; if any task recognizes a stripped option without declaring it executionTimeOnly, the load aborts via exception and the orchestrator falls through to a full configuration. The hardcoded `NAMES` constant is deleted.
 
 **Tech Stack:** Java (option annotations, validation), Kotlin (configuration-cache machinery), Groovy/Spock (integration tests), Gradle's CC integ test infrastructure.
 
@@ -15,13 +15,13 @@
 ## File structure
 
 **Created**
-- `subprojects/core/src/main/java/org/gradle/api/internal/tasks/options/ExecutionTimeOnlyOptionsCollector.java` — utility that walks a configured task set and collects executionTime option names.
+- `subprojects/core/src/main/java/org/gradle/api/internal/tasks/options/ExecutionTimeOnlyOptionsCollector.java` — utility that walks a configured task set and collects executionTimeOnly option names.
 - `platforms/core-configuration/configuration-cache/src/main/kotlin/org/gradle/internal/cc/impl/ExecutionTimeOnlyOptionsManifest.kt` — read/write the persisted candidate-name set.
 - `platforms/core-configuration/configuration-cache/src/main/kotlin/org/gradle/internal/cc/impl/ExecutionTimeOnlyOptionsValidationException.kt` — internal exception thrown from work-graph deserialization.
 - `platforms/core-configuration/configuration-cache/src/integTest/groovy/org/gradle/internal/cc/impl/ExecutionTimeOnlyOptionsIntegrationTest.groovy` — integration tests B1–B8.
 
 **Modified**
-- `subprojects/core/src/main/java/org/gradle/api/tasks/options/Option.java` — add `executionTime()` field.
+- `subprojects/core/src/main/java/org/gradle/api/tasks/options/Option.java` — add `executionTimeOnly()` field.
 - `subprojects/core/src/main/java/org/gradle/api/internal/tasks/options/OptionElement.java` — add `isExecutionTimeOnly()`.
 - `subprojects/core/src/main/java/org/gradle/api/internal/tasks/options/AbstractOptionElement.java` — store and expose value.
 - `subprojects/core/src/main/java/org/gradle/api/internal/tasks/options/BooleanOptionElement.java` — propagate.
@@ -30,7 +30,7 @@
 - `subprojects/core/src/main/java/org/gradle/api/internal/tasks/options/OptionDescriptor.java` — add default `isExecutionTimeOnly()`.
 - `subprojects/core/src/main/java/org/gradle/api/internal/tasks/options/InstanceOptionDescriptor.java` — delegate.
 - `subprojects/core/src/test/groovy/org/gradle/api/internal/tasks/options/OptionReaderTest.groovy` — add cases.
-- `platforms/software/testing-base/src/main/java/org/gradle/api/tasks/testing/AbstractTestTask.java` — `@Option(executionTime = true, ...)` on `setTestNameIncludePatterns`.
+- `platforms/software/testing-base/src/main/java/org/gradle/api/tasks/testing/AbstractTestTask.java` — `@Option(executionTimeOnly = true, ...)` on `setTestNameIncludePatterns`.
 - `platforms/core-configuration/configuration-cache/src/main/kotlin/org/gradle/internal/cc/impl/ExecutionTimeOnlyOptions.kt` — delete `NAMES`, accept candidate set as parameter.
 - `platforms/core-configuration/configuration-cache/src/main/kotlin/org/gradle/internal/cc/impl/ConfigurationCacheKey.kt` — read manifest, pass candidates to `stripFrom`.
 - `platforms/core-configuration/configuration-cache/src/main/kotlin/org/gradle/internal/cc/impl/ConfigurationCacheState.kt` — rename to `validateAndApplyExecutionTimeOnlyOptions`, throw on validation failure.
@@ -65,7 +65,7 @@ You'll use these many times.
 
 ---
 
-## Task 1: Add `executionTime` field to `@Option` annotation
+## Task 1: Add `executionTimeOnly` field to `@Option` annotation
 
 **Files:**
 - Modify: `subprojects/core/src/main/java/org/gradle/api/tasks/options/Option.java`
@@ -76,7 +76,7 @@ You'll use these many times.
 Append to `OptionReaderTest.groovy` (above the final `}`):
 
 ```groovy
-def "reads executionTime flag from @Option annotation"() {
+def "reads executionTimeOnly flag from @Option annotation"() {
     when:
     List<OptionDescriptor> options = reader.getOptions(new TestTaskWithExecutionTimeOption())
 
@@ -86,7 +86,7 @@ def "reads executionTime flag from @Option annotation"() {
 }
 
 public static class TestTaskWithExecutionTimeOption {
-    @Option(option = "etOption", description = "Execution-time only", executionTime = true)
+    @Option(option = "etOption", description = "Execution-time only", executionTimeOnly = true)
     public void setEt(String value) {}
 
     @Option(option = "configOption", description = "Config-time default")
@@ -98,9 +98,9 @@ public static class TestTaskWithExecutionTimeOption {
 
 Run:
 ```bash
-./gradlew :core:test --tests "org.gradle.api.internal.tasks.options.OptionReaderTest.reads executionTime flag from @Option annotation"
+./gradlew :core:test --tests "org.gradle.api.internal.tasks.options.OptionReaderTest.reads executionTimeOnly flag from @Option annotation"
 ```
-Expected: compilation failure — `executionTime` is not a recognized annotation element of `@Option`.
+Expected: compilation failure — `executionTimeOnly` is not a recognized annotation element of `@Option`.
 
 - [ ] **Step 3: Add the field to `@Option`**
 
@@ -137,7 +137,7 @@ public @interface Option {
      * @return Whether this option's value is execution-time-only.
      * @since 9.6
      */
-    boolean executionTime() default false;
+    boolean executionTimeOnly() default false;
 }
 ```
 
@@ -146,7 +146,7 @@ public @interface Option {
 Run the same test command from Step 2. Now compilation should pass, but the test fails on `it.executionTimeOnly` — that method doesn't exist on `OptionDescriptor` yet. That's expected; later tasks add it. Comment out the new test for now:
 
 ```groovy
-// def "reads executionTime flag from @Option annotation"() { ... }
+// def "reads executionTimeOnly flag from @Option annotation"() { ... }
 ```
 
 We'll re-enable it in Task 5 after the plumbing is done.
@@ -164,12 +164,12 @@ Expected: all existing tests pass (backwards compatibility).
 ```bash
 git add subprojects/core/src/main/java/org/gradle/api/tasks/options/Option.java \
         subprojects/core/src/test/groovy/org/gradle/api/internal/tasks/options/OptionReaderTest.groovy
-git commit -m "Add executionTime field to @Option annotation"
+git commit -m "Add executionTimeOnly field to @Option annotation"
 ```
 
 ---
 
-## Task 2: Plumb `executionTime` through `OptionElement` and `AbstractOptionElement`
+## Task 2: Plumb `executionTimeOnly` through `OptionElement` and `AbstractOptionElement`
 
 **Files:**
 - Modify: `subprojects/core/src/main/java/org/gradle/api/internal/tasks/options/OptionElement.java`
@@ -181,7 +181,7 @@ In `OptionElement.java`, add (after the existing `getDescription()` method):
 
 ```java
     /**
-     * @return whether this option's value is execution-time-only (see {@link org.gradle.api.tasks.options.Option#executionTime}).
+     * @return whether this option's value is execution-time-only (see {@link org.gradle.api.tasks.options.Option#executionTimeOnly}).
      */
     boolean isExecutionTimeOnly();
 ```
@@ -198,7 +198,7 @@ abstract class AbstractOptionElement implements OptionElement {
     private final boolean executionTimeOnly;
 
     public AbstractOptionElement(String optionName, Option option, Class<?> optionType, Class<?> declaringClass) {
-        this(readDescription(option, optionName, declaringClass), optionName, optionType, option.executionTime());
+        this(readDescription(option, optionName, declaringClass), optionName, optionType, option.executionTimeOnly());
     }
 
     protected AbstractOptionElement(String description, String optionName, Class<?> optionType) {
@@ -232,12 +232,12 @@ Expected: compilation fails — subclasses still use the old constructor signatu
 ```bash
 git add subprojects/core/src/main/java/org/gradle/api/internal/tasks/options/OptionElement.java \
         subprojects/core/src/main/java/org/gradle/api/internal/tasks/options/AbstractOptionElement.java
-git commit -m "Plumb executionTime through OptionElement and AbstractOptionElement"
+git commit -m "Plumb executionTimeOnly through OptionElement and AbstractOptionElement"
 ```
 
 ---
 
-## Task 3: Propagate `executionTime` through subclasses
+## Task 3: Propagate `executionTimeOnly` through subclasses
 
 **Files:**
 - Modify: `subprojects/core/src/main/java/org/gradle/api/internal/tasks/options/BooleanOptionElement.java`
@@ -246,7 +246,7 @@ git commit -m "Plumb executionTime through OptionElement and AbstractOptionEleme
 
 - [ ] **Step 1: Inspect each subclass to see what it does**
 
-Read each file end-to-end. They use the 4-arg `AbstractOptionElement(String optionName, Option option, Class<?> optionType, Class<?> declaringClass)` constructor — which already reads `option.executionTime()` in Task 2's modified version. So **no change needed** unless a subclass uses the 3-arg `(description, optionName, optionType)` constructor.
+Read each file end-to-end. They use the 4-arg `AbstractOptionElement(String optionName, Option option, Class<?> optionType, Class<?> declaringClass)` constructor — which already reads `option.executionTimeOnly()` in Task 2's modified version. So **no change needed** unless a subclass uses the 3-arg `(description, optionName, optionType)` constructor.
 
 Check:
 ```bash
@@ -263,7 +263,7 @@ Confirm by re-compiling:
 ```bash
 ./gradlew :core:compileJava
 ```
-Expected: passes if all subclasses use the 4-arg form. If any fails, edit that subclass's `super(...)` call to thread `option.executionTime()` explicitly.
+Expected: passes if all subclasses use the 4-arg form. If any fails, edit that subclass's `super(...)` call to thread `option.executionTimeOnly()` explicitly.
 
 - [ ] **Step 3: Check `BuiltInOptionElement`**
 
@@ -284,7 +284,7 @@ Expected: passes.
 
 ```bash
 git add subprojects/core/src/main/java/org/gradle/api/internal/tasks/options/
-git commit -m "Verify OptionElement subclasses propagate executionTime"
+git commit -m "Verify OptionElement subclasses propagate executionTimeOnly"
 ```
 
 ---
@@ -302,7 +302,7 @@ In `OptionDescriptor.java`, add (in the interface body):
 ```java
     /**
      * @return whether this option's value is execution-time-only
-     *         (see {@link org.gradle.api.tasks.options.Option#executionTime}).
+     *         (see {@link org.gradle.api.tasks.options.Option#executionTimeOnly}).
      */
     default boolean isExecutionTimeOnly() {
         return false;
@@ -346,12 +346,12 @@ git commit -m "Expose isExecutionTimeOnly on OptionDescriptor"
 
 - [ ] **Step 1: Un-comment the test added in Task 1**
 
-Find the `// def "reads executionTime flag from @Option annotation"() { ... }` block and remove the `//` prefix from each line. Also un-comment the `TestTaskWithExecutionTimeOption` inner class.
+Find the `// def "reads executionTimeOnly flag from @Option annotation"() { ... }` block and remove the `//` prefix from each line. Also un-comment the `TestTaskWithExecutionTimeOption` inner class.
 
 - [ ] **Step 2: Run the test**
 
 ```bash
-./gradlew :core:test --tests "org.gradle.api.internal.tasks.options.OptionReaderTest.reads executionTime flag from @Option annotation"
+./gradlew :core:test --tests "org.gradle.api.internal.tasks.options.OptionReaderTest.reads executionTimeOnly flag from @Option annotation"
 ```
 Expected: PASS.
 
@@ -366,7 +366,7 @@ Expected: all existing tests still pass.
 
 ```bash
 git add subprojects/core/src/test/groovy/org/gradle/api/internal/tasks/options/OptionReaderTest.groovy
-git commit -m "Verify @Option(executionTime) is exposed via OptionDescriptor"
+git commit -m "Verify @Option(executionTimeOnly) is exposed via OptionDescriptor"
 ```
 
 ---
@@ -385,12 +385,12 @@ At `platforms/software/testing-base/src/main/java/org/gradle/api/tasks/testing/A
 public AbstractTestTask setTestNameIncludePatterns(List<String> testNamePattern) {
 ```
 
-- [ ] **Step 2: Add `executionTime = true`**
+- [ ] **Step 2: Add `executionTimeOnly = true`**
 
 Replace with:
 
 ```java
-@Option(option = "tests", executionTime = true, description = "Sets test class or method name to be included (in addition to the test task filters), '*' is supported.")
+@Option(option = "tests", executionTimeOnly = true, description = "Sets test class or method name to be included (in addition to the test task filters), '*' is supported.")
 public AbstractTestTask setTestNameIncludePatterns(List<String> testNamePattern) {
 ```
 
@@ -446,7 +446,7 @@ import java.util.Set;
 
 /**
  * Walks a collection of configured tasks and collects the names of options declared
- * {@link org.gradle.api.tasks.options.Option#executionTime() executionTime = true}.
+ * {@link org.gradle.api.tasks.options.Option#executionTimeOnly() executionTimeOnly = true}.
  */
 public final class ExecutionTimeOnlyOptionsCollector {
 
@@ -517,7 +517,7 @@ import java.nio.file.StandardCopyOption
 
 /**
  * Reads and writes the set of CLI option names known to be declared
- * {@code @Option(executionTime = true)} in this project.
+ * {@code @Option(executionTimeOnly = true)} in this project.
  *
  * The manifest is a single newline-delimited UTF-8 text file located alongside the
  * configuration-cache entries. It is rewritten in full at the end of every successful
@@ -849,7 +849,7 @@ package org.gradle.internal.cc.impl
 /**
  * Thrown during configuration-cache load when the loaded work graph contains a task
  * that recognizes an option name stripped from the CC key without declaring it
- * {@code @Option(executionTime = true)}.
+ * {@code @Option(executionTimeOnly = true)}.
  *
  * Caught by [DefaultConfigurationCache] to discard the loaded entry and fall through
  * to a full configuration.
@@ -1127,7 +1127,7 @@ class ExecutionTimeOnlyOptionsIntegrationTest extends AbstractConfigurationCache
 
     /**
      * Defines two task types in build.gradle:
-     *   MyTestLikeTask: @Option(option="tests", executionTime=true)
+     *   MyTestLikeTask: @Option(option="tests", executionTimeOnly=true)
      *   MyCustomTask : @Option(option="tests")   // config-time
      */
     private void setupTasks() {
@@ -1136,7 +1136,7 @@ class ExecutionTimeOnlyOptionsIntegrationTest extends AbstractConfigurationCache
 
             abstract class MyTestLikeTask extends DefaultTask {
                 @Input String tests = ""
-                @Option(option = "tests", executionTime = true, description = "Test-like option")
+                @Option(option = "tests", executionTimeOnly = true, description = "Test-like option")
                 void setTests(String tests) { this.tests = tests }
                 @TaskAction
                 void run() { println "MyTestLikeTask tests=" + tests }
@@ -1191,7 +1191,7 @@ git commit -m "Add ExecutionTimeOnlyOptions integ test fixtures and smoke"
 In `ExecutionTimeOnlyOptionsIntegrationTest.groovy`, add:
 
 ```groovy
-def "B1: pure executionTime task reuses CC across value changes (after warmup)"() {
+def "B1: pure executionTimeOnly task reuses CC across value changes (after warmup)"() {
     given:
     setupTasks()
 
@@ -1225,7 +1225,7 @@ Expected: PASS.
 
 ```bash
 git add platforms/core-configuration/configuration-cache/src/integTest/groovy/org/gradle/internal/cc/impl/ExecutionTimeOnlyOptionsIntegrationTest.groovy
-git commit -m "Test B1: executionTime-only task reuses CC after warmup"
+git commit -m "Test B1: executionTimeOnly-only task reuses CC after warmup"
 ```
 
 ---
@@ -1308,12 +1308,12 @@ git commit -m "Test B3: ping-pong on identical mixed invocations"
 
 ---
 
-## Task 19: Test B4 — ping-pong with executionTime value change
+## Task 19: Test B4 — ping-pong with executionTimeOnly value change
 
 - [ ] **Step 1: Add**
 
 ```groovy
-def "B4: ping-pong when executionTime value changes but config-time task is in graph"() {
+def "B4: ping-pong when executionTimeOnly value changes but config-time task is in graph"() {
     given:
     setupTasks()
 
@@ -1333,7 +1333,7 @@ def "B4: ping-pong when executionTime value changes but config-time task is in g
 
 ```bash
 ./gradlew :configuration-cache:integTest --tests "org.gradle.internal.cc.impl.ExecutionTimeOnlyOptionsIntegrationTest.B4*"
-git add . && git commit -m "Test B4: ping-pong when executionTime value changes"
+git add . && git commit -m "Test B4: ping-pong when executionTimeOnly value changes"
 ```
 
 ---
@@ -1408,7 +1408,7 @@ git add . && git commit -m "Test B6: cold-start two-build warmup"
 - [ ] **Step 1: Add**
 
 ```groovy
-def "B7: removing the executionTime task from the build rewrites the manifest empty"() {
+def "B7: removing the executionTimeOnly task from the build rewrites the manifest empty"() {
     given:
     setupTasks()
 
@@ -1508,7 +1508,7 @@ private void setupCompositeWithTestLikeTaskInIncludedBuild() {
 
         abstract class MyTestLikeTask extends DefaultTask {
             @Input String tests = ""
-            @Option(option = "tests", executionTime = true, description = "Test-like option")
+            @Option(option = "tests", executionTimeOnly = true, description = "Test-like option")
             void setTests(String tests) { this.tests = tests }
             @TaskAction
             void run() { println "MyTestLikeTask tests=" + tests }
@@ -1522,7 +1522,7 @@ private void setupCompositeWithTestLikeTaskInIncludedBuild() {
 - [ ] **Step 2: Add the test method**
 
 ```groovy
-def "B9: v1 composite-build limitation — root invocation of an included-build's executionTime task does not reuse CC across --tests changes"() {
+def "B9: v1 composite-build limitation — root invocation of an included-build's executionTimeOnly task does not reuse CC across --tests changes"() {
     given:
     setupCompositeWithTestLikeTaskInIncludedBuild()
 
@@ -1638,7 +1638,7 @@ If you hit any of these during implementation, resolve and document the choice i
 1. **The exact configuration-cache directory lookup** inside `ConfigurationCacheKey` and `ConfigurationCacheState`. Task 9 leaves this as a "find the right service" exercise. If no service is naturally injected, add a small `ConfigurationCacheDirectoryProvider` (or use an existing one) as a constructor dependency.
 2. **The work-graph deserialization scope for validation**. Task 12 places validation in the existing `validateAndApplyExecutionTimeOnlyOptions` (post-deserialization). The spec said "validation before the work graph load completes" — if your reading of the code suggests it should happen mid-deserialization inside the codec, move it there and update the exception's catch site accordingly. The throw + catch + fall-through contract stays the same.
 3. **Manifest scope for composite builds.** Task 10 walks the root build's tasks; if you also include child builds' tasks (and write their manifests), the v1 composite-build limitation becomes "weakly soft" and Task 25's regression revert may not be needed. The simpler choice (root-only) matches the spec.
-4. **Test-fixture compilation**. The integration tests instantiate tasks via build script. Make sure the buildscript classpath has the new `@Option(executionTime = true)` annotation field available — it should, since the test runs against the built distribution that contains the change from Task 1.
+4. **Test-fixture compilation**. The integration tests instantiate tasks via build script. Make sure the buildscript classpath has the new `@Option(executionTimeOnly = true)` annotation field available — it should, since the test runs against the built distribution that contains the change from Task 1.
 5. **Manifest header format**. Task 8 uses `#v1`. If the team has a convention, follow it.
 
 ---

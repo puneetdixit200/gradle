@@ -32,7 +32,7 @@ abstract class AbstractOptionElement implements OptionElement {
     private final boolean executionTimeOnly;
 
     public AbstractOptionElement(String optionName, Option option, Class<?> optionType, Class<?> declaringClass) {
-        this(readDescription(option, optionName, declaringClass), optionName, optionType, option.executionTime());
+        this(readDescription(option, optionName, declaringClass), optionName, optionType, option.executionTimeOnly());
     }
 
     protected AbstractOptionElement(String description, String optionName, Class<?> optionType) {

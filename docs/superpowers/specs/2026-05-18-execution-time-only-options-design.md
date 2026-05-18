@@ -53,7 +53,7 @@ public @interface Option {
      *
      * @since 9.6
      */
-    boolean executionTime() default false;
+    boolean executionTimeOnly() default false;
 }
 ```
 
@@ -61,11 +61,11 @@ Backwards compatible — every existing `@Option` declaration defaults to `false
 
 `OptionReader` / `OptionDescriptor` plumb the value through. `OptionDescriptor.isExecutionTimeOnly()` returns the annotation value. The getter is internal; only the CC machinery reads it.
 
-`Test.tests` (`org.gradle.api.tasks.testing.Test`) gets `@Option(executionTime = true)` added in the same change.
+`Test.tests` (`org.gradle.api.tasks.testing.Test`) gets `@Option(executionTimeOnly = true)` added in the same change.
 
 ### 2. Per-project manifest (new, internal)
 
-A small persisted file recording the union of option names declared `executionTime = true` by any task ever configured in this project.
+A small persisted file recording the union of option names declared `executionTimeOnly = true` by any task ever configured in this project.
 
 **Location:** `<root>/.gradle/configuration-cache/execution-time-only-options.txt`. Alongside, not inside, individual CC entries.
 
@@ -127,7 +127,7 @@ First invocation in a project: manifest does not exist, no strip, key includes r
 
 ### Plugin added
 
-A new plugin contributes a task with `@Option(executionTime = true, option = "foo")`. First build with the plugin: option name not yet in the manifest, `--foo` not stripped, no reuse on `--foo` value changes. Second build onward: manifest contains `"foo"`, normal optimization.
+A new plugin contributes a task with `@Option(executionTimeOnly = true, option = "foo")`. First build with the plugin: option name not yet in the manifest, `--foo` not stripped, no reuse on `--foo` value changes. Second build onward: manifest contains `"foo"`, normal optimization.
 
 ### Plugin removed
 
@@ -135,7 +135,7 @@ Manifest still contains the removed plugin's option names. Stripping them target
 
 ### Option-name collision: ping-pong
 
-Two tasks scheduled in the same invocation, both declaring an option of the same name, one with `executionTime = true` and one without. Example:
+Two tasks scheduled in the same invocation, both declaring an option of the same name, one with `executionTimeOnly = true` and one without. Example:
 
 - `:test` (Test type, `tests` is execution-time-only).
 - `:myCustomTask` (other type, `tests` is config-time).
@@ -143,7 +143,7 @@ Two tasks scheduled in the same invocation, both declaring an option of the same
 Once the manifest contains `"tests"`:
 1. Key calculation strips `--tests <value>` for both invocations.
 2. Two invocations with different `--tests` values for `:myCustomTask` produce the same key. Lookup hits.
-3. Load-time validation finds `:myCustomTask` recognizing `tests` without `executionTime = true`. Validation fails.
+3. Load-time validation finds `:myCustomTask` recognizing `tests` without `executionTimeOnly = true`. Validation fails.
 4. Load is discarded. Full configuration runs. Entry is stored under the same key, overwriting the rejected one.
 5. Next identical invocation repeats steps 2-4 indefinitely. The CC never sticks for this task graph.
 
@@ -162,7 +162,7 @@ Three buckets. All assertions on the ping-pong demos use `--info` level logging 
 ### A) Unit + functional — annotation plumbing
 
 `OptionReaderTest` (extended):
-- A task type with `@Option(executionTime = true)` produces an `OptionDescriptor` with `isExecutionTimeOnly() == true`.
+- A task type with `@Option(executionTimeOnly = true)` produces an `OptionDescriptor` with `isExecutionTimeOnly() == true`.
 - A task type with `@Option` (default) produces `isExecutionTimeOnly() == false`.
 - All existing test cases still pass (backwards compatibility).
 
@@ -174,7 +174,7 @@ Fixture: two tasks in the same project:
 
 ```groovy
 class MyTestLikeTask extends DefaultTask {
-    @Input @Option(option = "tests", executionTime = true, description = "...") String tests = ""
+    @Input @Option(option = "tests", executionTimeOnly = true, description = "...") String tests = ""
     @TaskAction def run() { println "MyTestLikeTask tests=${tests}" }
 }
 class MyCustomTask extends DefaultTask {
@@ -187,13 +187,13 @@ Tests, each run with `--info` and asserting the second invocation's log content:
 
 | # | Scenario | Inv 1 args | Inv 2 args | Assertion on Inv 2 |
 |---|---|---|---|---|
-| B1 | Pure executionTime, value change | `:myTestLike --tests A` | `:myTestLike --tests B` | Cold miss expected for B1's Inv 1; the actual CC-reuse assertion is on a B1b that runs Inv 1 *twice* to warm, then runs Inv 2. B1b Inv 2 log contains "Reusing configuration cache." |
+| B1 | Pure executionTimeOnly, value change | `:myTestLike --tests A` | `:myTestLike --tests B` | Cold miss expected for B1's Inv 1; the actual CC-reuse assertion is on a B1b that runs Inv 1 *twice* to warm, then runs Inv 2. B1b Inv 2 log contains "Reusing configuration cache." |
 | B2 | Pure config-time, value change | `:myCustom --tests A` | `:myCustom --tests B` | If `MyTestLikeTask` is never configured in this project, the manifest stays empty, the key includes raw `--tests` tokens, and value changes produce different keys — every invocation misses. Assertion: Inv 2 log contains "Calculating task graph as no cached configuration is available" and does NOT contain "Reusing configuration cache." |
 | B3 | Ping-pong, identical invocations | `:myTestLike --tests A :myCustom --tests 7` | (identical) | After warmup, third identical invocation logs the validation-rejection INFO message and the "Calculating task graph as no cached configuration is available" message. |
-| B4 | Ping-pong, executionTime value change | `:myTestLike --tests A :myCustom --tests 7` | `:myTestLike --tests B :myCustom --tests 7` | Same INFO rejection log on Inv 2 (and subsequent). |
+| B4 | Ping-pong, executionTimeOnly value change | `:myTestLike --tests A :myCustom --tests 7` | `:myTestLike --tests B :myCustom --tests 7` | Same INFO rejection log on Inv 2 (and subsequent). |
 | B5 | Correctness: config-time value still takes effect | `:myTestLike --tests A :myCustom --tests 7` | `:myTestLike --tests A :myCustom --tests 8` | Inv 2 stdout contains `MyCustomTask tests=8` (proves full reconfigure ran, not just re-apply of execution-time tokens). |
 | B6 | Cold start, two-build warmup | brand-new project, `:myTestLike --tests A` | identical | Inv 1: cold miss, manifest written. Inv 2: still miss (stored entry from Inv 1 was raw-keyed). Inv 3: hit, validates, reuses. Assertion: only Inv 3 logs "Reusing configuration cache." |
-| B7 | Plugin removal | run B1b to populate manifest, remove `MyTestLikeTask` from the build, run `:help` to trigger a fresh configuration | — | Manifest is rewritten with an empty set (no task with `executionTime = true` is configured). Subsequent runs with only `:myCustom` behave as B2 — no strip, every value change misses. |
+| B7 | Plugin removal | run B1b to populate manifest, remove `MyTestLikeTask` from the build, run `:help` to trigger a fresh configuration | — | Manifest is rewritten with an empty set (no task with `executionTimeOnly = true` is configured). Subsequent runs with only `:myCustom` behave as B2 — no strip, every value change misses. |
 | B8 | Manifest deletion | run B1b to populate, `rm` the manifest file, re-run | — | Cold-start behavior re-applies (two-build warmup). |
 
 ### C) Cross-version regression
