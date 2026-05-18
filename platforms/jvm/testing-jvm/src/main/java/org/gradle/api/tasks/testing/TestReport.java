@@ -85,16 +85,6 @@ public abstract class TestReport extends DefaultTask {
     public abstract DirectoryProperty getDestinationDirectory();
 
     /**
-     * Sets the directory to write the HTML report to.
-     *
-     * @deprecated Use {@link #getDestinationDirectory()} instead.
-     */
-    @Deprecated
-    public void setDestinationDir(File destinationDir) {
-        getDestinationDirectory().set(destinationDir);
-    }
-
-    /**
      * Returns the set of binary test results to include in the report.
      *
      * @since 7.4

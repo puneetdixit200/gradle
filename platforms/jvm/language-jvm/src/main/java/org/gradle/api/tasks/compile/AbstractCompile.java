@@ -29,7 +29,6 @@ import org.gradle.internal.instrumentation.api.annotations.ReplacesEagerProperty
 import org.gradle.internal.instrumentation.api.annotations.ToBeReplacedByLazyProperty;
 import org.gradle.work.DisableCachingByDefault;
 
-import java.io.File;
 
 import static org.gradle.internal.instrumentation.api.annotations.ReplacedAccessor.AccessorType.GETTER;
 
@@ -77,16 +76,6 @@ public abstract class AbstractCompile extends SourceTask {
     )
     public DirectoryProperty getDestinationDirectory() {
         return destinationDirectory;
-    }
-
-    /**
-     * Sets the directory to generate the {@code .class} files into.
-     *
-     * @deprecated Use {@link #getDestinationDirectory()} instead.
-     */
-    @Deprecated
-    public void setDestinationDir(File destinationDir) {
-        getDestinationDirectory().set(destinationDir);
     }
 
     /**
