@@ -36,7 +36,10 @@ public interface OptionElement {
     String getDescription();
 
     /**
-     * @return whether this option's value is execution-time-only (see {@link org.gradle.api.tasks.options.Option#executionTime}).
+     * @return whether this option's value is execution-time-only
+     *         (see {@link org.gradle.api.tasks.options.Option#executionTime()}).
      */
-    boolean isExecutionTimeOnly();
+    default boolean isExecutionTimeOnly() {
+        return false;
+    }
 }
