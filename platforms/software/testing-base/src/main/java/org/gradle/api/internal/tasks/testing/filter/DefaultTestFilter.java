@@ -103,7 +103,9 @@ public abstract class DefaultTestFilter implements TestFilter {
      * since some plugins, e.g. KGP, use it.
      */
     @Input
-    @ReplacesEagerProperty(// Kept, since internal classes are not reported in binary checks
+    @ReplacesEagerProperty(
+        fluentSetter = true,
+        // Kept, since internal classes are not reported in binary checks
         // so the upgrade check reports an error that original methods was not removed
         binaryCompatibility = BinaryCompatibility.ACCESSORS_KEPT, replacedAccessors = @ReplacedAccessor(value = GETTER, name = "getCommandLineIncludePatterns"))
     public abstract SetProperty<String> getCommandLineIncludePatterns();

@@ -74,6 +74,9 @@ public abstract class TaskReportTask extends ConventionReportTask {
     }
 
     @Override
+    @ReplacesEagerProperty(replacedAccessors = {
+        @ReplacedAccessor(value = ReplacedAccessor.AccessorType.SETTER, name = "setRenderer", originalType = TaskReportRenderer.class)
+    })
     public abstract Property<TaskReportRenderer> getRenderer();
 
     /** Eager forwarder; see {@link #getRenderer()}. */
@@ -89,7 +92,10 @@ public abstract class TaskReportTask extends ConventionReportTask {
      */
     @Input
     @Option(option = "all", description = "Show additional tasks and detail.")
-    @ReplacesEagerProperty(replacedAccessors = @ReplacedAccessor(value = ReplacedAccessor.AccessorType.GETTER, name = "isDetail", originalType = boolean.class))
+    @ReplacesEagerProperty(replacedAccessors = {
+        @ReplacedAccessor(value = ReplacedAccessor.AccessorType.GETTER, name = "isDetail", originalType = boolean.class),
+        @ReplacedAccessor(value = ReplacedAccessor.AccessorType.SETTER, name = "setShowDetail", originalType = boolean.class)
+    })
     public abstract Property<Boolean> getShowDetail();
 
     /**
