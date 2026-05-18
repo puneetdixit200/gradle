@@ -251,12 +251,31 @@ class DefaultConfigurationCache internal constructor(
     ): BuildTreeConfigurationCache.WorkGraphResult {
         return when (cacheAction) {
             is Load -> {
-                val finalizedGraph = loadWorkGraph(graph, graphBuilder, false)
-                BuildTreeConfigurationCache.WorkGraphResult(
-                    finalizedGraph,
-                    wasLoadedFromCache = true,
-                    entryDiscarded = false
-                )
+                try {
+                    val finalizedGraph = loadWorkGraph(graph, graphBuilder, false)
+                    BuildTreeConfigurationCache.WorkGraphResult(
+                        finalizedGraph,
+                        wasLoadedFromCache = true,
+                        entryDiscarded = false
+                    )
+                } catch (e: ExecutionTimeOnlyOptionsValidationException) {
+                    logger.info("{}", e.message)
+                    // Fall through to a fresh configuration just like a cache miss
+                    runWorkThatContributesToCacheEntry {
+                        val finalizedGraph = scheduler(graph)
+                        val rootBuild = buildStateRegistry.rootBuild
+                        degradeGracefullyOr {
+                            saveWorkGraph(rootBuild)
+                            writeExecutionTimeOnlyOptionsManifest(rootBuild)
+                        }
+                        crossConfigurationTimeBarrier()
+                        BuildTreeConfigurationCache.WorkGraphResult(
+                            finalizedGraph,
+                            wasLoadedFromCache = false,
+                            entryDiscarded = false
+                        )
+                    }
+                }
             }
 
             SkipStore -> {
