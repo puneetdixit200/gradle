@@ -557,7 +557,7 @@ class ConfigurationCacheState(
             readBuildOutputCleanupRegistrations(gradle)
 
             if (workGraph != null) {
-                applyExecutionTimeOnlyOptions(gradle, workGraph)
+                validateAndApplyExecutionTimeOnlyOptions(gradle, workGraph)
             }
 
             return if (workGraph == null) {
@@ -571,12 +571,17 @@ class ConfigurationCacheState(
     }
 
     /**
-     * Re-applies the current invocation's execution-time-only CLI options (e.g. `--tests`)
-     * to the deserialized tasks. These options are stripped from the configuration cache key,
-     * so they may differ from the values that were in effect when the cache entry was stored.
+     * Validates and re-applies the current invocation's execution-time-only CLI options
+     * to the deserialized tasks.
+     *
+     * For each [LocalTaskNode] whose recognized option set intersects the manifest's
+     * candidate names, every matching option must declare
+     * [OptionDescriptor.isExecutionTimeOnly] == true. The first task that fails this check
+     * causes the load to be discarded by throwing an [ExecutionTimeOnlyOptionsValidationException],
+     * which the orchestrator catches to fall through to a fresh configuration.
      */
     private
-    fun applyExecutionTimeOnlyOptions(gradle: GradleInternal, workGraph: ScheduledWork) {
+    fun validateAndApplyExecutionTimeOnlyOptions(gradle: GradleInternal, workGraph: ScheduledWork) {
         val cacheRepository = gradle.serviceOf<ConfigurationCacheRepository>()
         val candidateNames = ExecutionTimeOnlyOptionsManifest.read(cacheRepository.baseDir)
         if (candidateNames.isEmpty()) return
@@ -591,9 +596,17 @@ class ConfigurationCacheState(
         for (node in workGraph.scheduledNodes) {
             if (node !is LocalTaskNode) continue
             val task = node.task
-            val recognizedOptionNames = TaskOptionsGenerator.generate(task, optionReader).all
-                .mapTo(HashSet()) { it.name }
-            if (recognizedOptionNames.any { it in candidateNames }) {
+            val descriptors = TaskOptionsGenerator.generate(task, optionReader).all
+            var anyMatched = false
+            for (descriptor in descriptors) {
+                if (descriptor.name in candidateNames) {
+                    anyMatched = true
+                    if (!descriptor.isExecutionTimeOnly) {
+                        throw ExecutionTimeOnlyOptionsValidationException(task.path, descriptor.name)
+                    }
+                }
+            }
+            if (anyMatched) {
                 configurer.configureTasks(listOf(task), currentArgs)
             }
         }
