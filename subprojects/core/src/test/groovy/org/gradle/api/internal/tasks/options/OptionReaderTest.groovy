@@ -961,23 +961,22 @@ class OptionReaderTest extends Specification {
         public void setEtBool(boolean value) {}
     }
 
-    // Re-enabled in Task 5 once OptionDescriptor.executionTimeOnly is plumbed through.
-    // def "reads executionTimeOnly flag from @Option annotation"() {
-    //     when:
-    //     List<OptionDescriptor> options = reader.getOptions(new TestTaskWithExecutionTimeOption())
-    //
-    //     then:
-    //     options.find { it.name == "etOption" }.executionTimeOnly
-    //     !options.find { it.name == "configOption" }.executionTimeOnly
-    // }
-    //
-    // public static class TestTaskWithExecutionTimeOption {
-    //     @Option(option = "etOption", description = "Execution-time only", executionTimeOnly = true)
-    //     public void setEt(String value) {}
-    //
-    //     @Option(option = "configOption", description = "Config-time default")
-    //     public void setConfig(String value) {}
-    // }
+    def "reads executionTimeOnly flag from @Option annotation"() {
+        when:
+        List<OptionDescriptor> options = TaskOptionsGenerator.generate(new TestTaskWithExecutionTimeOption(), reader).getAll()
+
+        then:
+        options.find { it.name == "etOption" }.executionTimeOnly
+        !options.find { it.name == "configOption" }.executionTimeOnly
+    }
+
+    public static class TestTaskWithExecutionTimeOption {
+        @Option(option = "etOption", description = "Execution-time only", executionTimeOnly = true)
+        public void setEt(String value) {}
+
+        @Option(option = "configOption", description = "Config-time default")
+        public void setConfig(String value) {}
+    }
 }
 
 
