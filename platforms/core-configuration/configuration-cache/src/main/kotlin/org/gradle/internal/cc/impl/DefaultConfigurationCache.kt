@@ -16,12 +16,15 @@
 
 package org.gradle.internal.cc.impl
 
+import org.gradle.api.Task
 import org.gradle.api.internal.GradleInternal
 import org.gradle.api.internal.project.ProjectIdentity
 import org.gradle.api.internal.properties.GradlePropertiesController
 import org.gradle.api.internal.provider.ConfigurationTimeBarrier
 import org.gradle.api.internal.provider.DefaultConfigurationTimeBarrier
 import org.gradle.api.internal.provider.ValueSourceProviderFactory
+import org.gradle.api.internal.tasks.options.ExecutionTimeOnlyOptionsCollector
+import org.gradle.api.internal.tasks.options.OptionReader
 import org.gradle.api.logging.LogLevel
 import org.gradle.internal.cc.operations.EntrySearchResult
 import org.gradle.internal.cc.operations.ModelStoreResult
@@ -34,6 +37,7 @@ import org.gradle.internal.cc.operations.withWorkGraphLoadOperation
 import org.gradle.internal.cc.operations.withWorkGraphStoreOperation
 import org.gradle.internal.build.BuildState
 import org.gradle.internal.build.BuildStateRegistry
+import org.gradle.internal.build.RootBuildState
 import org.gradle.internal.buildtree.BuildActionModelRequirements
 import org.gradle.internal.buildtree.BuildTreeModelSideEffect
 import org.gradle.internal.buildtree.BuildTreeWorkGraph
@@ -65,6 +69,7 @@ import org.gradle.internal.concurrent.Stoppable
 import org.gradle.internal.configuration.inputs.InstrumentedInputs
 import org.gradle.internal.configuration.problems.StructuredMessage
 import org.gradle.internal.extensions.core.get
+import org.gradle.internal.extensions.core.serviceOf
 import org.gradle.internal.extensions.stdlib.toDefaultLowerCase
 import org.gradle.internal.extensions.stdlib.uncheckedCast
 import org.gradle.internal.model.CalculatedValueContainerFactory
@@ -273,7 +278,10 @@ class DefaultConfigurationCache internal constructor(
                 runWorkThatContributesToCacheEntry {
                     val finalizedGraph = scheduler(graph)
                     val rootBuild = buildStateRegistry.rootBuild
-                    degradeGracefullyOr { saveWorkGraph(rootBuild) }
+                    degradeGracefullyOr {
+                        saveWorkGraph(rootBuild)
+                        writeExecutionTimeOnlyOptionsManifest(rootBuild)
+                    }
                     crossConfigurationTimeBarrier()
                     BuildTreeConfigurationCache.WorkGraphResult(
                         finalizedGraph,
@@ -679,6 +687,32 @@ class DefaultConfigurationCache internal constructor(
         }
 
         crossConfigurationTimeBarrier()
+    }
+
+    private
+    fun writeExecutionTimeOnlyOptionsManifest(rootBuild: BuildState) {
+        val tasks = mutableListOf<Task>()
+        collectTasksRecursively(rootBuild, tasks)
+        val optionReader = rootBuild.mutableModel.serviceOf<OptionReader>()
+        val names = ExecutionTimeOnlyOptionsCollector.collect(tasks, optionReader)
+        ExecutionTimeOnlyOptionsManifest.write(cacheRepository.baseDir, names)
+    }
+
+    private
+    fun collectTasksRecursively(build: BuildState, accumulator: MutableList<Task>) {
+        accumulator.addAll(build.mutableModel.taskGraph.allTasks)
+        // Walk included builds if accessible. If the API is awkward, v1 accepts a root-only scope.
+        if (build is RootBuildState) {
+            buildStateRegistry.visitBuilds { childBuild ->
+                if (childBuild !== build) {
+                    try {
+                        accumulator.addAll(childBuild.mutableModel.taskGraph.allTasks)
+                    } catch (_: IllegalStateException) {
+                        // Build not yet configured or not in a state to query — skip safely.
+                    }
+                }
+            }
+        }
     }
 
     private
