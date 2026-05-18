@@ -40,9 +40,9 @@ import org.gradle.api.services.internal.RegisteredBuildServiceProvider
 import org.gradle.build.event.BuildEventsListenerRegistry
 import org.gradle.caching.configuration.BuildCache
 import org.gradle.execution.commandline.CommandLineTaskConfigurer
+import org.gradle.execution.plan.LocalTaskNode
 import org.gradle.execution.plan.Node
 import org.gradle.execution.plan.ScheduledWork
-import org.gradle.execution.plan.TaskNode
 import org.gradle.initialization.BuildIdentifiedProgressDetails
 import org.gradle.initialization.BuildStructureOperationProject
 import org.gradle.initialization.ProjectsIdentifiedProgressDetails
@@ -585,7 +585,7 @@ class ConfigurationCacheState(
         val configurer = CommandLineTaskConfigurer(optionReader)
 
         for (node in workGraph.scheduledNodes) {
-            if (node !is TaskNode) continue
+            if (node !is LocalTaskNode) continue
             val task = node.task
             val recognizedOptionNames = TaskOptionsGenerator.generate(task, optionReader).all
                 .mapTo(HashSet()) { it.name }

@@ -22,6 +22,7 @@ import org.gradle.integtests.tooling.fixture.ToolingApiSpecification
 import org.gradle.integtests.tooling.fixture.ToolingApiVersion
 import org.gradle.test.fixtures.file.TestFile
 import org.gradle.tooling.ProjectConnection
+import org.gradle.util.GradleVersion
 import spock.lang.Issue
 
 import java.util.function.Function
@@ -92,8 +93,7 @@ class TestLauncherCompositeBuildCrossVersionSpec extends ToolingApiSpecification
         onlyTestClass2In(output2)
 
         and:
-        if (api == LauncherApi.BUILD_LAUNCHER) {
-            // Remove distinction once https://github.com/gradle/gradle/issues/24550 is fixed
+        if (api == LauncherApi.BUILD_LAUNCHER && targetLacksTestsFlagCcReuseFix()) {
             assert noConfigurationCacheAvailableIn(output2)
         } else {
             assert configurationCacheReusedIn(output2)
@@ -157,8 +157,7 @@ class TestLauncherCompositeBuildCrossVersionSpec extends ToolingApiSpecification
         onlyTestClass2In(output2)
 
         and:
-        if (api == LauncherApi.BUILD_LAUNCHER) {
-            // Remove distinction once https://github.com/gradle/gradle/issues/24550 is fixed
+        if (api == LauncherApi.BUILD_LAUNCHER && targetLacksTestsFlagCcReuseFix()) {
             assert noConfigurationCacheAvailableIn(output2)
         } else {
             assert configurationCacheReusedIn(output2)
@@ -221,8 +220,7 @@ class TestLauncherCompositeBuildCrossVersionSpec extends ToolingApiSpecification
         onlyTestClass2In(output2)
 
         and:
-        if (api == LauncherApi.BUILD_LAUNCHER) {
-            // Remove distinction once https://github.com/gradle/gradle/issues/24550 is fixed
+        if (api == LauncherApi.BUILD_LAUNCHER && targetLacksTestsFlagCcReuseFix()) {
             assert noConfigurationCacheAvailableIn(output2)
         } else {
             assert configurationCacheReusedIn(output2)
@@ -343,7 +341,13 @@ class TestLauncherCompositeBuildCrossVersionSpec extends ToolingApiSpecification
         noConfigCachePattern.matcher(output).find()
     }
 
-    static Pattern noConfigCachePattern = Pattern.compile(
+    private boolean targetLacksTestsFlagCcReuseFix() {
+        GradleVersion.version(targetDist.version.baseVersion.version) < FIRST_VERSION_WITH_TESTS_FLAG_CC_REUSE
+    }
+
+    private static final GradleVersion FIRST_VERSION_WITH_TESTS_FLAG_CC_REUSE = GradleVersion.version("9.6.0")
+
+    private static final Pattern noConfigCachePattern = Pattern.compile(
         'Calculating task graph as no (cached configuration|configuration cache) is available',
         Pattern.MULTILINE
     )
