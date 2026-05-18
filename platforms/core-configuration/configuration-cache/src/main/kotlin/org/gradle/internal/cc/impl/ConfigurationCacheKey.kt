@@ -34,7 +34,8 @@ internal
 class ConfigurationCacheKey(
     private val startParameter: ConfigurationCacheStartParameter,
     private val buildActionRequirements: BuildActionModelRequirements,
-    private val encryptionConfiguration: EncryptionConfiguration
+    private val encryptionConfiguration: EncryptionConfiguration,
+    private val cacheRepository: ConfigurationCacheRepository
 ) {
 
     val string: String by unsafeLazy {
@@ -112,7 +113,8 @@ class ConfigurationCacheKey(
     private
     fun Hasher.appendRequestedTasks() {
         val requestedTaskNames = startParameter.requestedTaskNames
-        putAll(ExecutionTimeOnlyOptions.stripFrom(requestedTaskNames))
+        val candidateNames = ExecutionTimeOnlyOptionsManifest.read(cacheRepository.baseDir)
+        putAll(ExecutionTimeOnlyOptions.stripFrom(requestedTaskNames, candidateNames))
 
         val excludedTaskNames = startParameter.excludedTaskNames
         putAll(excludedTaskNames)

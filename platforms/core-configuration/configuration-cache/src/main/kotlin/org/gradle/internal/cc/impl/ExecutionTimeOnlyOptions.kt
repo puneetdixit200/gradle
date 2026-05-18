@@ -18,33 +18,28 @@ package org.gradle.internal.cc.impl
 
 
 /**
- * CLI option names whose values are intended to be applied at task execution time only.
+ * Helpers for splitting CLI tokens by execution-time-only option name.
  *
- * Such options are excluded from the configuration cache key so two invocations differing
- * only in these option values can share a CC entry. After a CC hit, the current invocation's
- * value is re-applied to the deserialized task.
+ * The candidate option name set is supplied by callers, typically read from the
+ * per-project manifest (see [ExecutionTimeOnlyOptionsManifest]).
  */
 internal
 object ExecutionTimeOnlyOptions {
 
-    /** Bare option names (no `--` prefix), matching `OptionDescriptor.getName()`. */
-    val NAMES: Set<String> = setOf("tests")
-
-    private
-    val FLAG_TOKENS: Set<String> = NAMES.mapTo(HashSet()) { "--$it" }
-
     /**
-     * Returns [args] without any tokens belonging to [NAMES].
+     * Returns [args] without any tokens belonging to [candidateNames].
      * Handles both `--name value` and `--name=value` shapes.
      */
-    fun stripFrom(args: List<String>): List<String> {
+    fun stripFrom(args: List<String>, candidateNames: Set<String>): List<String> {
+        if (candidateNames.isEmpty()) return args
+        val flagTokens = candidateNames.toFlagTokens()
         val result = ArrayList<String>(args.size)
         var i = 0
         while (i < args.size) {
             val arg = args[i]
             when {
-                arg in FLAG_TOKENS -> i += 2 // skip "--name" and its following value
-                isKeyValueToken(arg) -> i += 1 // skip "--name=value"
+                arg in flagTokens -> i += 2
+                arg.isKeyValueFor(flagTokens) -> i += 1
                 else -> {
                     result.add(arg)
                     i += 1
@@ -55,16 +50,18 @@ object ExecutionTimeOnlyOptions {
     }
 
     /**
-     * Returns only the tokens in [args] that belong to [NAMES].
+     * Returns only the tokens in [args] that belong to [candidateNames].
      * Preserves both `--name value` pairs and `--name=value` shapes.
      */
-    fun extractFrom(args: List<String>): List<String> {
+    fun extractFrom(args: List<String>, candidateNames: Set<String>): List<String> {
+        if (candidateNames.isEmpty()) return emptyList()
+        val flagTokens = candidateNames.toFlagTokens()
         val result = ArrayList<String>()
         var i = 0
         while (i < args.size) {
             val arg = args[i]
             when {
-                arg in FLAG_TOKENS -> {
+                arg in flagTokens -> {
                     result.add(arg)
                     if (i + 1 < args.size) {
                         result.add(args[i + 1])
@@ -73,7 +70,7 @@ object ExecutionTimeOnlyOptions {
                         i += 1
                     }
                 }
-                isKeyValueToken(arg) -> {
+                arg.isKeyValueFor(flagTokens) -> {
                     result.add(arg)
                     i += 1
                 }
@@ -83,7 +80,9 @@ object ExecutionTimeOnlyOptions {
         return result
     }
 
-    private
-    fun isKeyValueToken(arg: String): Boolean =
-        FLAG_TOKENS.any { arg.startsWith("$it=") }
+    private fun Set<String>.toFlagTokens(): Set<String> =
+        mapTo(HashSet(size)) { "--$it" }
+
+    private fun String.isKeyValueFor(flagTokens: Set<String>): Boolean =
+        flagTokens.any { startsWith("$it=") }
 }

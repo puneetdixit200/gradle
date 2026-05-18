@@ -577,8 +577,12 @@ class ConfigurationCacheState(
      */
     private
     fun applyExecutionTimeOnlyOptions(gradle: GradleInternal, workGraph: ScheduledWork) {
+        val cacheRepository = gradle.serviceOf<ConfigurationCacheRepository>()
+        val candidateNames = ExecutionTimeOnlyOptionsManifest.read(cacheRepository.baseDir)
+        if (candidateNames.isEmpty()) return
+
         val ccStartParameter = gradle.serviceOf<ConfigurationCacheStartParameter>()
-        val currentArgs = ExecutionTimeOnlyOptions.extractFrom(ccStartParameter.requestedTaskNames)
+        val currentArgs = ExecutionTimeOnlyOptions.extractFrom(ccStartParameter.requestedTaskNames, candidateNames)
         if (currentArgs.isEmpty()) return
 
         val optionReader = gradle.serviceOf<OptionReader>()
@@ -589,7 +593,7 @@ class ConfigurationCacheState(
             val task = node.task
             val recognizedOptionNames = TaskOptionsGenerator.generate(task, optionReader).all
                 .mapTo(HashSet()) { it.name }
-            if (recognizedOptionNames.any { it in ExecutionTimeOnlyOptions.NAMES }) {
+            if (recognizedOptionNames.any { it in candidateNames }) {
                 configurer.configureTasks(listOf(task), currentArgs)
             }
         }

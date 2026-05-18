@@ -64,6 +64,14 @@ class ConfigurationCacheRepository(
         return StoreImpl(dirForEntry(cacheKey))
     }
 
+    /**
+     * Directory holding all cached entries plus shared metadata files (e.g. the
+     * execution-time-only options manifest). Sibling of per-entry sub-directories.
+     */
+    internal
+    val baseDir: File
+        get() = cache.baseDir
+
     interface CleanupContext {
         val eligibleFilesFinder: FilesFinder
         fun dirForEntry(entry: String): File

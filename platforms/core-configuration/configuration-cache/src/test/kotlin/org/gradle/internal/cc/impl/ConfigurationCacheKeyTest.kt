@@ -36,6 +36,8 @@ import org.hamcrest.CoreMatchers.not
 import org.hamcrest.MatcherAssert.assertThat
 import org.junit.Rule
 import org.junit.Test
+import org.mockito.kotlin.doReturn
+import org.mockito.kotlin.mock
 
 
 class ConfigurationCacheKeyTest {
@@ -213,6 +215,9 @@ class ConfigurationCacheKeyTest {
                     get() = false
                 override val encryptionAlgorithm: EncryptionAlgorithm
                     get() = SupportedEncryptionAlgorithm.getDefault()
+            },
+            mock<ConfigurationCacheRepository> {
+                on { baseDir } doReturn testDirectoryProvider.testDirectory
             }
         ).string
     }
