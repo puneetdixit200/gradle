@@ -942,6 +942,24 @@ class OptionReaderTest extends Specification {
     enum TestEnum {
         ABC, DEF
     }
+
+    // Re-enabled in Task 5 once OptionDescriptor.executionTimeOnly is plumbed through.
+    // def "reads executionTime flag from @Option annotation"() {
+    //     when:
+    //     List<OptionDescriptor> options = reader.getOptions(new TestTaskWithExecutionTimeOption())
+    //
+    //     then:
+    //     options.find { it.name == "etOption" }.executionTimeOnly
+    //     !options.find { it.name == "configOption" }.executionTimeOnly
+    // }
+    //
+    // public static class TestTaskWithExecutionTimeOption {
+    //     @Option(option = "etOption", description = "Execution-time only", executionTime = true)
+    //     public void setEt(String value) {}
+    //
+    //     @Option(option = "configOption", description = "Config-time default")
+    //     public void setConfig(String value) {}
+    // }
 }
 
 

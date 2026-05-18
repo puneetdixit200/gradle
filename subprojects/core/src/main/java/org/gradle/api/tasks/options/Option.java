@@ -81,4 +81,19 @@ public @interface Option {
      * @return The description.
      */
     String description();
+
+    /**
+     * Whether this option's value is applied at task execution time rather than configuration time.
+     * <p>
+     * When {@code true}, the configuration cache treats invocations differing only in this option's value
+     * as candidates for cache reuse. The annotated property must not be read during task configuration —
+     * its value is re-applied to the deserialized task before execution.
+     * <p>
+     * Defaults to {@code false}, preserving the legacy behaviour where the option value participates
+     * in the cache key.
+     *
+     * @return Whether this option's value is execution-time-only.
+     * @since 9.6
+     */
+    boolean executionTime() default false;
 }
