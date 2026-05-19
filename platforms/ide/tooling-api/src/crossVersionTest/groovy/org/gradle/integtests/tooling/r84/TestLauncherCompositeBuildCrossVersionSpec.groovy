@@ -22,7 +22,6 @@ import org.gradle.integtests.tooling.fixture.ToolingApiSpecification
 import org.gradle.integtests.tooling.fixture.ToolingApiVersion
 import org.gradle.test.fixtures.file.TestFile
 import org.gradle.tooling.ProjectConnection
-import org.gradle.util.GradleVersion
 import spock.lang.Issue
 
 import java.util.function.Function
@@ -93,7 +92,10 @@ class TestLauncherCompositeBuildCrossVersionSpec extends ToolingApiSpecification
         onlyTestClass2In(output2)
 
         and:
-        if (api == LauncherApi.BUILD_LAUNCHER && targetLacksTestsFlagCcReuseFix()) {
+        if (api == LauncherApi.BUILD_LAUNCHER) {
+            // v1 of the execution-time-only options optimization does not apply to composite builds.
+            // BUILD_LAUNCHER's --tests flows through requestedTaskNames into included-build keys,
+            // which lack the manifest entry, so the second invocation always misses.
             assert noConfigurationCacheAvailableIn(output2)
         } else {
             assert configurationCacheReusedIn(output2)
@@ -157,7 +159,10 @@ class TestLauncherCompositeBuildCrossVersionSpec extends ToolingApiSpecification
         onlyTestClass2In(output2)
 
         and:
-        if (api == LauncherApi.BUILD_LAUNCHER && targetLacksTestsFlagCcReuseFix()) {
+        if (api == LauncherApi.BUILD_LAUNCHER) {
+            // v1 of the execution-time-only options optimization does not apply to composite builds.
+            // BUILD_LAUNCHER's --tests flows through requestedTaskNames into included-build keys,
+            // which lack the manifest entry, so the second invocation always misses.
             assert noConfigurationCacheAvailableIn(output2)
         } else {
             assert configurationCacheReusedIn(output2)
@@ -220,7 +225,10 @@ class TestLauncherCompositeBuildCrossVersionSpec extends ToolingApiSpecification
         onlyTestClass2In(output2)
 
         and:
-        if (api == LauncherApi.BUILD_LAUNCHER && targetLacksTestsFlagCcReuseFix()) {
+        if (api == LauncherApi.BUILD_LAUNCHER) {
+            // v1 of the execution-time-only options optimization does not apply to composite builds.
+            // BUILD_LAUNCHER's --tests flows through requestedTaskNames into included-build keys,
+            // which lack the manifest entry, so the second invocation always misses.
             assert noConfigurationCacheAvailableIn(output2)
         } else {
             assert configurationCacheReusedIn(output2)
@@ -340,12 +348,6 @@ class TestLauncherCompositeBuildCrossVersionSpec extends ToolingApiSpecification
     private boolean noConfigurationCacheAvailableIn(String output) {
         noConfigCachePattern.matcher(output).find()
     }
-
-    private boolean targetLacksTestsFlagCcReuseFix() {
-        GradleVersion.version(targetDist.version.baseVersion.version) < FIRST_VERSION_WITH_TESTS_FLAG_CC_REUSE
-    }
-
-    private static final GradleVersion FIRST_VERSION_WITH_TESTS_FLAG_CC_REUSE = GradleVersion.version("9.6.0")
 
     private static final Pattern noConfigCachePattern = Pattern.compile(
         'Calculating task graph as no (cached configuration|configuration cache) is available',
