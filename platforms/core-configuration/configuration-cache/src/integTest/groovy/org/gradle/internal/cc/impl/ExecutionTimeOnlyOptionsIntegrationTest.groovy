@@ -103,21 +103,22 @@ class ExecutionTimeOnlyOptionsIntegrationTest extends AbstractConfigurationCache
         given:
         setupTasks()
 
-        when: "warm the manifest so subsequent runs strip --tests"
-        configurationCacheRun "myTestLike", "--tests", "A"
-        configurationCacheRun "myTestLike", "--tests", "A"
+        when: "warm the manifest with the mixed invocation so the third run becomes a Load that triggers validation"
+        configurationCacheRun "myTestLike", "--tests", "A", "myCustom", "--tests", "7"
+        configurationCacheRun "myTestLike", "--tests", "A", "myCustom", "--tests", "7"
 
-        and: "now invoke both tasks together with --tests on each"
+        and: "third identical invocation hits the load path, where validation rejects the config-time --tests on myCustom"
         configurationCacheFails(
             "myTestLike", "--tests", "A",
             "myCustom",   "--tests", "7"
         )
 
         then:
-        failure.assertHasCause("Configuration cache entry cannot be reused")
-        failure.assertOutputContains("task ':myCustom' declares CLI option '--tests' as configuration-time")
-        failure.assertOutputContains("annotate '--tests' on ':myCustom' with @Option(executionTimeOnly = true)")
-        failure.assertOutputContains("delete the .gradle/configuration-cache directory")
+        failure.assertHasDescription("Configuration cache entry cannot be reused")
+        failure.assertHasCause("Configuration cache entry validation failed: task ':myCustom' declares option '--tests' as not execution-time-only")
+        failure.assertHasErrorOutput("task ':myCustom' declares CLI option '--tests' as configuration-time")
+        failure.assertHasErrorOutput("annotate '--tests' on ':myCustom' with @Option(executionTimeOnly = true)")
+        failure.assertHasErrorOutput("delete the .gradle/configuration-cache directory")
     }
 
     def "B6: cold start requires two-build warmup before CC reuse"() {
