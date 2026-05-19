@@ -22,14 +22,14 @@ package org.gradle.internal.cc.impl
  * that recognizes an option name stripped from the CC key without declaring it
  * `@Option(executionTimeOnly = true)`.
  *
- * Caught by [DefaultConfigurationCache] to discard the loaded entry and fall through
- * to a full configuration.
+ * Caught by [DefaultConfigurationCache] which rethrows it as a `GradleException` with
+ * an actionable message explaining the option-name collision and how to resolve it.
  */
 internal
 class ExecutionTimeOnlyOptionsValidationException(
     val taskPath: String,
     val optionName: String
 ) : RuntimeException(
-    "Configuration cache entry discarded: task '$taskPath' declares option '--$optionName' " +
+    "Configuration cache entry validation failed: task '$taskPath' declares option '--$optionName' " +
         "as not execution-time-only, but the entry was hashed assuming it is."
 )

@@ -257,28 +257,18 @@ class DefaultConfigurationCache internal constructor(
                         entryDiscarded = false
                     )
                 } catch (e: ExecutionTimeOnlyOptionsValidationException) {
-                    logger.info("{}", e.message)
-                    // Fall through to a fresh configuration just like a cache miss.
-                    // NOTE: the aborted load has already partially advanced the build
-                    // model state (projects created, services bound, etc.), which makes
-                    // the subsequent scheduler call fail with state-machine transition
-                    // errors. Resolving this cleanly likely requires moving validation to
-                    // before any load-side state mutation, or treating the failure as a
-                    // fingerprint-level invalidation rather than a mid-load recovery.
-                    runWorkThatContributesToCacheEntry {
-                        val finalizedGraph = scheduler(graph)
-                        val rootBuild = buildStateRegistry.rootBuild
-                        degradeGracefullyOr {
-                            saveWorkGraph(rootBuild)
-                            writeExecutionTimeOnlyOptionsManifest(rootBuild)
-                        }
-                        crossConfigurationTimeBarrier()
-                        BuildTreeConfigurationCache.WorkGraphResult(
-                            finalizedGraph,
-                            wasLoadedFromCache = false,
-                            entryDiscarded = false
-                        )
-                    }
+                    val message = "Configuration cache entry cannot be reused: " +
+                        "task '${e.taskPath}' declares CLI option '--${e.optionName}' as configuration-time " +
+                        "(annotated @Option(executionTimeOnly = false), the default), but another task in this " +
+                        "project previously declared option '--${e.optionName}' as @Option(executionTimeOnly = true) " +
+                        "and recorded it in the cache's options manifest.\n\n" +
+                        "To resolve:\n" +
+                        "  * annotate '--${e.optionName}' on '${e.taskPath}' with @Option(executionTimeOnly = true) if its " +
+                        "value is in fact applied at execution time and not consulted during configuration, OR\n" +
+                        "  * use a different option name on '${e.taskPath}' to avoid the collision, OR\n" +
+                        "  * delete the .gradle/configuration-cache directory to clear the manifest entry for '--${e.optionName}'."
+                    logger.error(message)
+                    throw org.gradle.api.GradleException(message, e)
                 }
             }
 
