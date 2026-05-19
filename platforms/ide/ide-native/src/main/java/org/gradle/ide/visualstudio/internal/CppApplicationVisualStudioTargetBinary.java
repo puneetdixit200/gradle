@@ -23,6 +23,7 @@ import org.gradle.language.cpp.CppExecutable;
 
 import java.io.File;
 
+@SuppressWarnings("deprecation")
 public class CppApplicationVisualStudioTargetBinary extends AbstractCppBinaryVisualStudioTargetBinary {
     private final CppExecutable binary;
 

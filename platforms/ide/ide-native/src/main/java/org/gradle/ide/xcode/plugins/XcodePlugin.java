@@ -81,6 +81,7 @@ import java.io.File;
  *
  * @since 4.2
  */
+@SuppressWarnings("deprecation")
 public abstract class XcodePlugin extends IdePlugin {
     private final GidGenerator gidGenerator;
     private final ObjectFactory objectFactory;

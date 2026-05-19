@@ -23,6 +23,7 @@ import org.gradle.language.cpp.CppStaticLibrary;
 
 import java.io.File;
 
+@SuppressWarnings("deprecation")
 public class CppStaticLibraryVisualStudioTargetBinary extends AbstractCppBinaryVisualStudioTargetBinary {
     private final CppStaticLibrary binary;
 

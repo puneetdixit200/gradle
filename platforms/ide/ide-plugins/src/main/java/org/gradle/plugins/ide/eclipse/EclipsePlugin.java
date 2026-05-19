@@ -86,6 +86,7 @@ import java.util.concurrent.Callable;
  *
  * @see <a href="https://docs.gradle.org/current/userguide/eclipse_plugin.html">Eclipse plugin reference</a>
  */
+@SuppressWarnings("deprecation")
 public abstract class EclipsePlugin extends IdePlugin {
 
     public static final String ECLIPSE_TASK_NAME = "eclipse";

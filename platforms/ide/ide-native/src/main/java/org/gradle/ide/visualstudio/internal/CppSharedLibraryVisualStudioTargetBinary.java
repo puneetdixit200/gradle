@@ -23,6 +23,7 @@ import org.gradle.language.cpp.CppSharedLibrary;
 
 import java.io.File;
 
+@SuppressWarnings("deprecation")
 public class CppSharedLibraryVisualStudioTargetBinary extends AbstractCppBinaryVisualStudioTargetBinary {
     private final CppSharedLibrary binary;
 
