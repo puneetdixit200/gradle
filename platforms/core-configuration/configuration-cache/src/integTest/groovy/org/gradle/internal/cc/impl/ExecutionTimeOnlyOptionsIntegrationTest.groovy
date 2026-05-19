@@ -20,7 +20,6 @@ class ExecutionTimeOnlyOptionsIntegrationTest extends AbstractConfigurationCache
 
     private static final String CC_REUSED = 'Reusing configuration cache.'
     private static final String CC_NOT_REUSED = 'Calculating task graph as no cached configuration is available'
-    private static final String VALIDATION_REJECTED = 'Configuration cache entry discarded'
 
     /**
      * Defines two task types in build.gradle:
@@ -100,52 +99,25 @@ class ExecutionTimeOnlyOptionsIntegrationTest extends AbstractConfigurationCache
         outputContains("MyCustomTask tests=[B]")
     }
 
-    def "B3: ping-pong on identical mixed-task invocations after warmup"() {
+    def "fails loudly when invocation mixes executionTimeOnly task with a config-time task sharing the same option name"() {
         given:
         setupTasks()
 
-        when: "two warmup runs"
-        configurationCacheRun "myTestLike", "--tests", "A", "myCustom", "--tests", "7"
-        configurationCacheRun "myTestLike", "--tests", "A", "myCustom", "--tests", "7"
+        when: "warm the manifest so subsequent runs strip --tests"
+        configurationCacheRun "myTestLike", "--tests", "A"
+        configurationCacheRun "myTestLike", "--tests", "A"
 
-        and: "third identical invocation with --info to capture validation log"
-        executer.withArguments("--info")
-        configurationCacheRun "myTestLike", "--tests", "A", "myCustom", "--tests", "7"
-
-        then:
-        outputContains(VALIDATION_REJECTED)
-        outputContains(CC_NOT_REUSED)
-        outputDoesNotContain(CC_REUSED)
-    }
-
-    def "B4: ping-pong when executionTimeOnly value changes but config-time task is in graph"() {
-        given:
-        setupTasks()
-
-        when:
-        configurationCacheRun "myTestLike", "--tests", "A", "myCustom", "--tests", "7"
-        configurationCacheRun "myTestLike", "--tests", "A", "myCustom", "--tests", "7"
-        executer.withArguments("--info")
-        configurationCacheRun "myTestLike", "--tests", "B", "myCustom", "--tests", "7"
+        and: "now invoke both tasks together with --tests on each"
+        configurationCacheFails(
+            "myTestLike", "--tests", "A",
+            "myCustom",   "--tests", "7"
+        )
 
         then:
-        outputContains(VALIDATION_REJECTED)
-        outputContains(CC_NOT_REUSED)
-    }
-
-    def "B5: config-time value change correctly applied after validation fall-through"() {
-        given:
-        setupTasks()
-
-        when:
-        configurationCacheRun "myTestLike", "--tests", "A", "myCustom", "--tests", "7"
-        configurationCacheRun "myTestLike", "--tests", "A", "myCustom", "--tests", "7"
-
-        and:
-        configurationCacheRun "myTestLike", "--tests", "A", "myCustom", "--tests", "8"
-
-        then:
-        outputContains("MyCustomTask tests=[8]")
+        failure.assertHasCause("Configuration cache entry cannot be reused")
+        failure.assertOutputContains("task ':myCustom' declares CLI option '--tests' as configuration-time")
+        failure.assertOutputContains("annotate '--tests' on ':myCustom' with @Option(executionTimeOnly = true)")
+        failure.assertOutputContains("delete the .gradle/configuration-cache directory")
     }
 
     def "B6: cold start requires two-build warmup before CC reuse"() {
