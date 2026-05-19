@@ -92,7 +92,8 @@ public @interface Option {
      * Defaults to {@code false}.
      *
      * @return Whether this option's value is execution-time-only.
-     * @since 9.6
+     * @since 9.6.0
      */
+    @org.gradle.api.Incubating
     boolean executionTimeOnly() default false;
 }

@@ -18,6 +18,7 @@ package org.gradle.api.internal.tasks.options;
 
 import org.gradle.api.Task;
 import org.gradle.api.internal.tasks.TaskOptionsGenerator;
+import org.jspecify.annotations.NullMarked;
 
 import java.util.LinkedHashSet;
 import java.util.Set;
@@ -26,6 +27,7 @@ import java.util.Set;
  * Walks a collection of configured tasks and collects the names of options declared
  * {@link org.gradle.api.tasks.options.Option#executionTimeOnly() executionTimeOnly = true}.
  */
+@NullMarked
 public final class ExecutionTimeOnlyOptionsCollector {
 
     private ExecutionTimeOnlyOptionsCollector() {}

@@ -346,10 +346,10 @@ class TestLauncherCompositeBuildCrossVersionSpec extends ToolingApiSpecification
     }
 
     private boolean noConfigurationCacheAvailableIn(String output) {
-        noConfigCachePattern.matcher(output).find()
+        NO_CONFIG_CACHE_PATTERN.matcher(output).find()
     }
 
-    private static final Pattern noConfigCachePattern = Pattern.compile(
+    private static final Pattern NO_CONFIG_CACHE_PATTERN = Pattern.compile(
         'Calculating task graph as no (cached configuration|configuration cache) is available',
         Pattern.MULTILINE
     )
