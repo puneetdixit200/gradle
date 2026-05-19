@@ -195,12 +195,23 @@ class ConfigurationCacheState(
         }
     }
 
+    /**
+     * Tracks whether the current read sequence is a reload that immediately follows a
+     * fresh store. In that case the execution-time-only options manifest was just written
+     * based on the same graph being reloaded, so validation against the manifest is
+     * redundant and would fail if any task in the graph declares the same option name
+     * without `executionTimeOnly = true`.
+     */
+    private
+    var isLoadAfterStore: Boolean = false
+
     suspend fun MutableReadContext.readRootBuildState(
         graph: BuildTreeWorkGraph,
         graphBuilder: BuildTreeWorkGraphBuilder?,
         loadAfterStore: Boolean
     ): Pair<String, BuildTreeWorkGraph.FinalizedGraph> {
 
+        isLoadAfterStore = loadAfterStore
         val originBuildInvocationId = readBuildInvocationId()
         val builds = readRootBuild()
         require(readInt() == 0x1ecac8e) {
@@ -556,7 +567,7 @@ class ConfigurationCacheState(
             readFlowScopeOf(gradle)
             readBuildOutputCleanupRegistrations(gradle)
 
-            if (workGraph != null) {
+            if (workGraph != null && !isLoadAfterStore) {
                 validateAndApplyExecutionTimeOnlyOptions(gradle, workGraph)
             }
 
