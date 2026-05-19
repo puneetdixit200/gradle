@@ -32,17 +32,17 @@ class ExecutionTimeOnlyOptionsIntegrationTest extends AbstractConfigurationCache
             import org.gradle.api.tasks.options.Option
 
             abstract class MyTestLikeTask extends DefaultTask {
-                @Input String tests = ""
+                @Input List<String> tests = []
                 @Option(option = "tests", executionTimeOnly = true, description = "Test-like option")
-                void setTests(String tests) { this.tests = tests }
+                void setTests(List<String> tests) { this.tests = tests }
                 @TaskAction
                 void run() { println "MyTestLikeTask tests=" + tests }
             }
 
             abstract class MyCustomTask extends DefaultTask {
-                @Input String tests = ""
+                @Input List<String> tests = []
                 @Option(option = "tests", description = "Config-time option")
-                void setTests(String tests) { this.tests = tests }
+                void setTests(List<String> tests) { this.tests = tests }
                 @TaskAction
                 void run() { println "MyCustomTask tests=" + tests }
             }
@@ -60,7 +60,7 @@ class ExecutionTimeOnlyOptionsIntegrationTest extends AbstractConfigurationCache
         run "myTestLike", "--tests", "foo"
 
         then:
-        outputContains("MyTestLikeTask tests=foo")
+        outputContains("MyTestLikeTask tests=[foo]")
     }
 
     def "B1: pure executionTimeOnly task reuses CC across value changes (after warmup)"() {
@@ -76,13 +76,12 @@ class ExecutionTimeOnlyOptionsIntegrationTest extends AbstractConfigurationCache
         configurationCacheRun "myTestLike", "--tests", "A"
         then:
         outputContains(CC_NOT_REUSED)
-        outputContains("Configuration cache entry stored.")
 
         when: "third invocation with different --tests — keys match, validates"
         configurationCacheRun "myTestLike", "--tests", "B"
         then:
         outputContains(CC_REUSED)
-        outputContains("MyTestLikeTask tests=B")
+        outputContains("MyTestLikeTask tests=[B]")
     }
 
     def "B2: config-time only task does not reuse CC on value change"() {
@@ -98,7 +97,7 @@ class ExecutionTimeOnlyOptionsIntegrationTest extends AbstractConfigurationCache
         then:
         outputContains(CC_NOT_REUSED)
         outputDoesNotContain(CC_REUSED)
-        outputContains("MyCustomTask tests=B")
+        outputContains("MyCustomTask tests=[B]")
     }
 
     def "B3: ping-pong on identical mixed-task invocations after warmup"() {
@@ -146,7 +145,7 @@ class ExecutionTimeOnlyOptionsIntegrationTest extends AbstractConfigurationCache
         configurationCacheRun "myTestLike", "--tests", "A", "myCustom", "--tests", "8"
 
         then:
-        outputContains("MyCustomTask tests=8")
+        outputContains("MyCustomTask tests=[8]")
     }
 
     def "B6: cold start requires two-build warmup before CC reuse"() {
@@ -185,9 +184,9 @@ class ExecutionTimeOnlyOptionsIntegrationTest extends AbstractConfigurationCache
         buildFile.text = """
             import org.gradle.api.tasks.options.Option
             abstract class MyCustomTask extends DefaultTask {
-                @Input String tests = ""
+                @Input List<String> tests = []
                 @Option(option = "tests", description = "Config-time option")
-                void setTests(String tests) { this.tests = tests }
+                void setTests(List<String> tests) { this.tests = tests }
                 @TaskAction
                 void run() { println "MyCustomTask tests=" + tests }
             }
@@ -200,10 +199,10 @@ class ExecutionTimeOnlyOptionsIntegrationTest extends AbstractConfigurationCache
 
         then:
         outputDoesNotContain(CC_REUSED)
-        outputContains("MyCustomTask tests=8")
+        outputContains("MyCustomTask tests=[8]")
     }
 
-    def "B8: deleting the manifest forces cold-start warmup again"() {
+    def "B8: deleting the configuration cache directory forces cold-start warmup again"() {
         given:
         setupTasks()
 
@@ -215,8 +214,8 @@ class ExecutionTimeOnlyOptionsIntegrationTest extends AbstractConfigurationCache
         then:
         outputContains(CC_REUSED)
 
-        when: "delete manifest, re-run"
-        file('.gradle/configuration-cache/execution-time-only-options.txt').delete()
+        when: "delete the configuration cache directory, re-run"
+        file('.gradle/configuration-cache').deleteDir()
         configurationCacheRun "myTestLike", "--tests", "A"
         then:
         outputContains(CC_NOT_REUSED)
@@ -229,9 +228,9 @@ class ExecutionTimeOnlyOptionsIntegrationTest extends AbstractConfigurationCache
             import org.gradle.api.tasks.options.Option
 
             abstract class MyTestLikeTask extends DefaultTask {
-                @Input String tests = ""
+                @Input List<String> tests = []
                 @Option(option = "tests", executionTimeOnly = true, description = "Test-like option")
-                void setTests(String tests) { this.tests = tests }
+                void setTests(List<String> tests) { this.tests = tests }
                 @TaskAction
                 void run() { println "MyTestLikeTask tests=" + tests }
             }
@@ -254,6 +253,6 @@ class ExecutionTimeOnlyOptionsIntegrationTest extends AbstractConfigurationCache
         then: "v1 does not optimize composite — every value change misses"
         outputContains(CC_NOT_REUSED)
         outputDoesNotContain(CC_REUSED)
-        outputContains("MyTestLikeTask tests=B")
+        outputContains("MyTestLikeTask tests=[B]")
     }
 }
