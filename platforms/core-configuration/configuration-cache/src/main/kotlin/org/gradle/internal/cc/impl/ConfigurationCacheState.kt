@@ -205,6 +205,18 @@ class ConfigurationCacheState(
     private
     var isLoadAfterStore: Boolean = false
 
+    /**
+     * Captures any execution-time-only options validation failure discovered during
+     * deserialization. Validation cannot throw directly from within the deserialization
+     * context because the codec catches such exceptions and converts them into reported
+     * "problems" instead of propagating them. Storing the failure here lets the caller
+     * re-throw it from a context where the catch in
+     * [DefaultConfigurationCache.loadOrScheduleRequestedTasks] can handle it and fall
+     * through to a fresh configuration.
+     */
+    var pendingValidationFailure: ExecutionTimeOnlyOptionsValidationException? = null
+        private set
+
     suspend fun MutableReadContext.readRootBuildState(
         graph: BuildTreeWorkGraph,
         graphBuilder: BuildTreeWorkGraphBuilder?,
@@ -217,6 +229,10 @@ class ConfigurationCacheState(
         require(readInt() == 0x1ecac8e) {
             "corrupt state file"
         }
+        // Surface any deferred execution-time-only options validation failure BEFORE
+        // we transition the build state via [calculateRootTaskGraph]. Past that point
+        // the build cannot fall through cleanly to a fresh configuration.
+        pendingValidationFailure?.let { throw it }
         if (!loadAfterStore) {
             for (build in builds) {
                 identifyBuild(build)
@@ -613,7 +629,11 @@ class ConfigurationCacheState(
                 if (descriptor.name in candidateNames) {
                     anyMatched = true
                     if (!descriptor.isExecutionTimeOnly) {
-                        throw ExecutionTimeOnlyOptionsValidationException(task.path, descriptor.name)
+                        // Defer throwing until after deserialization completes so the
+                        // codec doesn't swallow the exception as a reported "problem".
+                        // See [pendingValidationFailure].
+                        pendingValidationFailure = ExecutionTimeOnlyOptionsValidationException(task.path, descriptor.name)
+                        return
                     }
                 }
             }

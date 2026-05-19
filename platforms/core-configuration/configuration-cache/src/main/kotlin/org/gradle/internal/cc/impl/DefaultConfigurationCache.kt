@@ -258,7 +258,13 @@ class DefaultConfigurationCache internal constructor(
                     )
                 } catch (e: ExecutionTimeOnlyOptionsValidationException) {
                     logger.info("{}", e.message)
-                    // Fall through to a fresh configuration just like a cache miss
+                    // Fall through to a fresh configuration just like a cache miss.
+                    // NOTE: the aborted load has already partially advanced the build
+                    // model state (projects created, services bound, etc.), which makes
+                    // the subsequent scheduler call fail with state-machine transition
+                    // errors. Resolving this cleanly likely requires moving validation to
+                    // before any load-side state mutation, or treating the failure as a
+                    // fingerprint-level invalidation rather than a mid-load recovery.
                     runWorkThatContributesToCacheEntry {
                         val finalizedGraph = scheduler(graph)
                         val rootBuild = buildStateRegistry.rootBuild
@@ -774,15 +780,15 @@ class DefaultConfigurationCache internal constructor(
         loadAfterStore: Boolean
     ): BuildTreeWorkGraph.FinalizedGraph = runAtConfigurationTime {
 
-        // No need to record the `ClassLoaderScope` tree
-        // when loading the task graph.
-        scopeRegistryListener.dispose()
-
         buildOperationRunner.withWorkGraphLoadOperation {
             val storeLoadResult = entryStore.useForStateLoad(StateType.Work) { stateFile: ConfigurationCacheStateFile ->
                 val (buildInvocationId, workGraph) = cacheIO.readRootBuildStateFrom(stateFile, loadAfterStore, graph, graphBuilder)
                 LoadResultMetadata(buildInvocationId) to workGraph
             }
+            // Dispose the scope registry listener only after a successful load+validation,
+            // so that an `ExecutionTimeOnlyOptionsValidationException` thrown during the read
+            // can fall through to a fresh configuration that still requires scope recording.
+            scopeRegistryListener.dispose()
             val (intermediateLoadResult, actionResult) = storeLoadResult.value
             WorkGraphLoadResult(storeLoadResult.accessedFiles, intermediateLoadResult.originInvocationId) to actionResult
         }
