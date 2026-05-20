@@ -46,6 +46,7 @@ import org.gradle.process.CommandLineArgumentProvider;
 import org.gradle.util.internal.CollectionUtils;
 
 import javax.inject.Inject;
+import java.io.File;
 import java.io.Serializable;
 import java.util.List;
 
@@ -488,6 +489,15 @@ public abstract class CompileOptions implements Serializable {
     @OutputDirectory
     @ReplacesEagerProperty(replacedAccessors = @ReplacedAccessor(value = GETTER, name = "getAnnotationProcessorGeneratedSourcesDirectory"), deprecation = @ReplacedDeprecation(removedIn = RemovedIn.GRADLE9))
     public abstract DirectoryProperty getGeneratedSourceOutputDirectory();
+
+    /**
+     * Sets the directory the annotation processor's generated sources are written to.
+     *
+     * @param generatedSourcesDir the directory annotation processor generated sources are written to
+     */
+    public void setAnnotationProcessorGeneratedSourcesDirectory(File generatedSourcesDir) {
+        getGeneratedSourceOutputDirectory().fileValue(generatedSourcesDir);
+    }
 
     /**
      * If this option is set to a non-null directory, it will be passed to the Java compiler's `-h` option, prompting it to generate native headers to that directory.

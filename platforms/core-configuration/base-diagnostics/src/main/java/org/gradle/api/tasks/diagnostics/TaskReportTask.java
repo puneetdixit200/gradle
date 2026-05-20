@@ -140,6 +140,17 @@ public abstract class TaskReportTask extends ConventionReportTask {
     public abstract ListProperty<String> getDisplayGroups();
 
     /**
+     * Add a specific task group to be displayed.
+     * Same functionality as the '--group' option, but unlike '--group', '--groups' can be chained.
+     *
+     * @since 7.5
+     */
+    @Incubating
+    public void setDisplayGroups(List<String> groups) {
+        getDisplayGroups().addAll(groups);
+    }
+
+    /**
      * Whether to show the task types next to their names in the output.
      *
      * @since 7.4
