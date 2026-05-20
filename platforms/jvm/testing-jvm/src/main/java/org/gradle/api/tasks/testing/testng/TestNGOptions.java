@@ -54,8 +54,6 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Set;
 
-import static org.gradle.internal.instrumentation.api.annotations.ReplacedAccessor.AccessorType.GETTER;
-
 /**
  * The TestNG specific test options.
  */
