@@ -18,8 +18,7 @@ package org.gradle.execution;
 
 import org.gradle.api.Action;
 import org.gradle.api.BuildCancelledException;
-import org.gradle.api.Project;
-import org.gradle.api.internal.project.ProjectInternal;
+import org.gradle.api.internal.project.ProjectOrderingUtil;
 import org.gradle.api.internal.project.ProjectState;
 import org.gradle.initialization.BuildCancellationToken;
 import org.gradle.internal.UncheckedException;
@@ -33,6 +32,8 @@ import org.gradle.internal.operations.MultipleBuildOperationFailures;
 import org.gradle.internal.operations.RunnableBuildOperation;
 import org.gradle.internal.work.WorkerLimits;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.concurrent.LinkedBlockingQueue;
 
 public class TaskPathProjectEvaluator implements ProjectConfigurer {
@@ -66,11 +67,6 @@ public class TaskPathProjectEvaluator implements ProjectConfigurer {
     }
 
     @Override
-    public void configure(ProjectInternal project) {
-        project.getOwner().ensureConfigured();
-    }
-
-    @Override
     public void configureFully(ProjectState projectState) {
         projectState.ensureConfigured();
         if (cancellationToken.isCancellationRequested()) {
@@ -80,35 +76,58 @@ public class TaskPathProjectEvaluator implements ProjectConfigurer {
     }
 
     @Override
-    public void configureHierarchy(ProjectInternal project) {
-        configure(project);
-        for (Project sub : project.getSubprojects()) {
-            configure((ProjectInternal) sub);
+    public void configureHierarchy(ProjectState projectState) {
+        List<ProjectState> allProjects = getSortedAllProjects(projectState);
+        for (ProjectState project : allProjects) {
+            project.ensureConfigured();
+        }
+    }
+
+    /**
+     * Returns all projects under the given project, sorted according to {@link ProjectOrderingUtil}.
+     * This replicates the original configuration order of {@code Project.getSubprojects()} relied
+     * upon by some tests.
+     *
+     * @param projectState the root of the project hierarchy to return
+     * @return a list of all projects under the given project, sorted according to {@link ProjectOrderingUtil}
+     */
+    private static List<ProjectState> getSortedAllProjects(ProjectState projectState) {
+        List<ProjectState> allProjects = new ArrayList<>();
+        addAllProjects(projectState, allProjects);
+        allProjects.sort(ProjectOrderingUtil::compare);
+        return allProjects;
+    }
+
+    private static void addAllProjects(ProjectState projectState, List<ProjectState> allProjects) {
+        allProjects.add(projectState);
+        for (ProjectState child : projectState.getUnorderedChildProjects()) {
+            addAllProjects(child, allProjects);
         }
     }
 
     @Override
-    public void configureHierarchyInParallel(ProjectInternal project) {
-        assert project.getParent() == null : "Parallel configuration must start from root!";
+    public void configureHierarchyInParallel(ProjectState projectState) {
+        if (!projectState.isRootProject()) {
+            throw new IllegalArgumentException("Parallel configuration must start from root!");
+        }
 
         if (maxWorkerCount() < 2) {
             // We need at least two workers to configure in parallel
-            configureHierarchy(project);
+            configureHierarchy(projectState);
             return;
         }
 
-        final ProjectState root = project.getOwner();
-        if (!root.hasChildren()) {
+        if (!projectState.hasChildren()) {
             // No hierarchy to configure
-            root.ensureConfigured();
+            projectState.ensureConfigured();
             return;
         }
 
         String strategy = schedulingStrategy();
         if (strategy.equals("jit")) {
-            scheduleProjectsJustInTime(root);
+            scheduleProjectsJustInTime(projectState);
         } else {
-            scheduleProjectsAheadOfTime(project);
+            scheduleProjectsAheadOfTime(projectState);
         }
     }
 
@@ -116,9 +135,9 @@ public class TaskPathProjectEvaluator implements ProjectConfigurer {
         return internalOptions.getValue(PARALLEL_CONFIGURATION_SCHEDULER);
     }
 
-    private void scheduleProjectsAheadOfTime(ProjectInternal root) {
+    private void scheduleProjectsAheadOfTime(ProjectState root) {
         runAllWithAccessToProjectState(queue -> {
-            for (Project p : root.getAllprojects()) {
+            for (ProjectState p : root.getOwner().getProjects().getAllProjects()) {
                 queue.add(configureOperationFor(p));
             }
         });
@@ -183,16 +202,16 @@ public class TaskPathProjectEvaluator implements ProjectConfigurer {
         }
     }
 
-    private RunnableBuildOperation configureOperationFor(Project p) {
+    private static RunnableBuildOperation configureOperationFor(ProjectState projectState) {
         return new RunnableBuildOperation() {
             @Override
             public void run(BuildOperationContext context) {
-                configure((ProjectInternal) p);
+                projectState.ensureConfigured();
             }
 
             @Override
             public BuildOperationDescriptor.Builder description() {
-                return BuildOperationDescriptor.displayName("Configure project " + p.getName());
+                return BuildOperationDescriptor.displayName("Configure project " + projectState.getName());
             }
         };
     }
