@@ -21,7 +21,6 @@ import org.gradle.api.model.ObjectFactory;
 import org.gradle.api.provider.Provider;
 import org.gradle.internal.file.PathToFileResolver;
 import org.gradle.process.BaseExecSpec;
-import org.gradle.process.CommandLineArgumentProvider;
 import org.gradle.process.ExecSpec;
 
 import javax.inject.Inject;
