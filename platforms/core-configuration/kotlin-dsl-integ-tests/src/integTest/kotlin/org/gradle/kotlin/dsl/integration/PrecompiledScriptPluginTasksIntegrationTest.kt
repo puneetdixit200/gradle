@@ -22,8 +22,6 @@ import org.gradle.kotlin.dsl.fixtures.AbstractKotlinIntegrationTest
 import org.gradle.kotlin.dsl.fixtures.normalisedPath
 import org.gradle.test.fixtures.dsl.GradleDsl
 import org.gradle.test.fixtures.file.LeaksFileHandles
-import org.gradle.test.precondition.Requires
-import org.gradle.test.preconditions.JdkVersionTestPreconditions
 
 import org.hamcrest.CoreMatchers.equalTo
 import org.hamcrest.MatcherAssert.assertThat
@@ -36,17 +34,13 @@ import org.junit.Test
 class PrecompiledScriptPluginTasksIntegrationTest : AbstractKotlinIntegrationTest() {
 
     @Test
-    @Requires(
-        value = [JdkVersionTestPreconditions.Jdk21OrEarlier::class],
-        reason = "detekt does not support 22+. See https://github.com/detekt/detekt?tab=readme-ov-file#requirements"
-    )
     // TODO: Convert this into a smoke test
     fun `generated code follows kotlin-dsl coding conventions`() {
         withBuildScript(
             """
             plugins {
                 `kotlin-dsl`
-                id("io.gitlab.arturbosch.detekt") version "1.23.8"
+                id("dev.detekt") version "2.0.0-alpha.3"
             }
 
             $repositoriesBlock

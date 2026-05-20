@@ -14,11 +14,8 @@
  * limitations under the License.
  */
 
-import io.gitlab.arturbosch.detekt.Detekt
-import io.gitlab.arturbosch.detekt.DetektCreateBaselineTask
-
 plugins {
-    id("io.gitlab.arturbosch.detekt")
+    id("dev.detekt")
 }
 
 detekt {
@@ -30,24 +27,6 @@ detekt {
 
     // also check the project build file
     source.from(project.buildFile)
-}
-
-// Detekt 1.23.x's bundled Kotlin compiler supports `--jvm-target` up to 22; pin it so detekt
-// stops following the build JVM (currently 25) and falls within its supported range.
-//
-// Detekt 1.23.x also cannot _run on_ JDK 25 (its bundled Kotlin compiler crashes parsing the
-// runtime version, see https://github.com/detekt/detekt/issues/8714). The fix is in detekt 2.x
-// (still alpha as of 2026-05). Until 2.x is stable, skip detekt on JDK 25+ rather than blocking
-// the build; CI configurations running on older JDKs (e.g. LightweightChecks on Maven's JDK 21
-// or the dedicated codeQuality build) still exercise the rules.
-val detektCanRun = JavaVersion.current() < JavaVersion.VERSION_25
-tasks.withType<Detekt>().configureEach {
-    jvmTarget = "17"
-    enabled = detektCanRun
-}
-tasks.withType<DetektCreateBaselineTask>().configureEach {
-    jvmTarget = "17"
-    enabled = detektCanRun
 }
 
 pluginManager.withPlugin("gradlebuild.code-quality") {

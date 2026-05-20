@@ -20,7 +20,7 @@ class DetektPluginSmokeTest extends AbstractPluginValidatingSmokeTest {
     @Override
     Map<String, Versions> getPluginsToValidate() {
         [
-            'io.gitlab.arturbosch.detekt': TestedVersions.detekt
+            'dev.detekt': TestedVersions.detekt
         ]
     }
 }
