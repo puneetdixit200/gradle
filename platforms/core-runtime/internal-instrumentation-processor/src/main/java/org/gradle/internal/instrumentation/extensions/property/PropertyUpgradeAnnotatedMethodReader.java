@@ -281,10 +281,17 @@ public class PropertyUpgradeAnnotatedMethodReader implements AnnotatedMethodRead
 
     @SuppressWarnings("unchecked")
     private List<AccessorSpec> computeDeclaredAccessorSpecs(ExecutableElement method, AnnotationMirror annotationMirror) {
-        List<AnnotationMirror> replacedAccessors = AnnotationUtils.findAnnotationValueWithDefaults(elements, annotationMirror, "replacedAccessors")
-            .map(v -> (List<AnnotationMirror>) v.getValue())
-            .orElseThrow(() -> new AnnotationReadFailure(String.format("Missing 'replacedAccessors' attribute in @%s", ReplacesEagerProperty.class.getSimpleName())));
-        if (!replacedAccessors.isEmpty()) {
+        // Distinguish an explicit `replacedAccessors = {...}` (including the empty `{}`)
+        // from omitting the attribute. An explicit empty list means "synthesise nothing"; omitting
+        // the attribute falls back to default GETTER (+SETTER) synthesis derived from the lazy
+        // method name. findAnnotationValue() returns only user-provided values;
+        // findAnnotationValueWithDefaults() would conflate the two by injecting the `default {}`.
+        Optional<? extends AnnotationValue> userProvided = AnnotationUtils.findAnnotationValue(annotationMirror, "replacedAccessors");
+        if (userProvided.isPresent()) {
+            List<AnnotationMirror> replacedAccessors = (List<AnnotationMirror>) userProvided.get().getValue();
+            if (replacedAccessors.isEmpty()) {
+                return Collections.emptyList();
+            }
             DeprecationSpec parentDeprecationSpec = readDeprecationSpec(annotationMirror);
             BinaryCompatibility parentBinaryCompatibility = readBinaryCompatibility(annotationMirror);
             return replacedAccessors.stream()
@@ -292,12 +299,12 @@ public class PropertyUpgradeAnnotatedMethodReader implements AnnotatedMethodRead
                 .collect(Collectors.toList());
         }
 
-        AccessorSpec getter = getAccessorSpec(method, AccessorType.GETTER, annotationMirror);
-        // Provider has only a getter, no setter
-        if (GradleLazyType.PROVIDER.isEqualToRawTypeOf(TypeName.get(method.getReturnType()))) {
-            return Collections.singletonList(getter);
-        }
-        return Arrays.asList(getter, getAccessorSpec(method, AccessorType.SETTER, annotationMirror));
+        // Default fallback: synthesise only the eager GETTER from the lazy method name.
+        // Eager setters are no longer auto-synthesised — source-level setters cover binary
+        // compatibility where master had them; sites with no eager setter on master need no
+        // synthesis at all. Properties that genuinely need a synthesised setter (none on the
+        // branch today) can still opt in with an explicit @ReplacedAccessor(SETTER, ...) entry.
+        return Collections.singletonList(getAccessorSpec(method, AccessorType.GETTER, annotationMirror));
     }
 
     /**

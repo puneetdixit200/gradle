@@ -76,9 +76,6 @@ public interface JavaExecSpec extends JavaForkOptions, BaseExecSpec {
     )
     Property<String> getMainClass();
 
-    /** Eager forwarder; see {@link #getMainClass()}. */
-    JavaExecSpec setMain(String main);
-
     /**
      * Returns the arguments passed to the main class to be executed.
      */

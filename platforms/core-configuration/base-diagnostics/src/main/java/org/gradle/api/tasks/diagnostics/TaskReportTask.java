@@ -74,9 +74,7 @@ public abstract class TaskReportTask extends ConventionReportTask {
     }
 
     @Override
-    @ReplacesEagerProperty(replacedAccessors = {
-        @ReplacedAccessor(value = ReplacedAccessor.AccessorType.SETTER, name = "setRenderer", originalType = TaskReportRenderer.class)
-    })
+    @ReplacesEagerProperty(replacedAccessors = {})
     public abstract Property<TaskReportRenderer> getRenderer();
 
     /** Eager forwarder; see {@link #getRenderer()}. */

@@ -97,12 +97,6 @@ public abstract class DefaultJavaExecSpec extends DefaultJavaForkOptions impleme
 
     // JavaExecSpec setters
     @Override
-    public JavaExecSpec setMain(String main) {
-        getMainClass().set(main);
-        return this;
-    }
-
-    @Override
     public JavaExecSpec setArgs(List<String> args) {
         return setArgs((Iterable<?>) args);
     }

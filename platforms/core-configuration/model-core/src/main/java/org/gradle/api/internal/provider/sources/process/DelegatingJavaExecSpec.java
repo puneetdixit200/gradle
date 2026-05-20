@@ -45,12 +45,6 @@ interface DelegatingJavaExecSpec extends DelegatingBaseExecSpec, JavaExecSpec {
     }
 
     @Override
-    default JavaExecSpec setMain(String main) {
-        getDelegate().setMain(main);
-        return this;
-    }
-
-    @Override
     default ListProperty<String> getArgs() {
         return getDelegate().getArgs();
     }

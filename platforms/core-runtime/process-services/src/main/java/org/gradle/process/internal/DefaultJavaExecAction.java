@@ -301,12 +301,6 @@ public class DefaultJavaExecAction implements JavaExecAction {
     }
 
     @Override
-    public JavaExecSpec setMain(String main) {
-        javaExecSpec.setMain(main);
-        return this;
-    }
-
-    @Override
     public JavaExecSpec setArgs(List<String> args) {
         javaExecSpec.setArgs(args);
         return this;

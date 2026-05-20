@@ -85,15 +85,6 @@ public abstract class TestReport extends DefaultTask {
     public abstract DirectoryProperty getDestinationDirectory();
 
     /**
-     * Sets the directory the test reports are written into.
-     *
-     * @param destinationDir the destination directory
-     */
-    public void setDestinationDir(File destinationDir) {
-        getDestinationDirectory().fileValue(destinationDir);
-    }
-
-    /**
      * Returns the set of binary test results to include in the report.
      *
      * @since 7.4

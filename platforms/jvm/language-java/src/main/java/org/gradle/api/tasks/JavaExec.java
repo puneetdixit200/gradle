@@ -426,15 +426,6 @@ public abstract class JavaExec extends ConventionTask implements JavaExecSpec {
      * {@inheritDoc}
      */
     @Override
-    public JavaExec setMain(String main) {
-        getMainClass().set(main);
-        return this;
-    }
-
-    /**
-     * {@inheritDoc}
-     */
-    @Override
     public ListProperty<String> getArgs() {
         return javaExecSpec.getArgs();
     }
