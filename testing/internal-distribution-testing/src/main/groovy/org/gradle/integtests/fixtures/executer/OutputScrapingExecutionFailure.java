@@ -68,10 +68,7 @@ public class OutputScrapingExecutionFailure extends OutputScrapingExecutionResul
     protected OutputScrapingExecutionFailure(String output, String error, boolean includeBuildSrc) {
         super(LogContent.of(output), LogContent.of(error), includeBuildSrc);
 
-        // Reuse the parent's already-computed plain-text, debug-prefix-stripped view of the output.
-        // The FAILURE section always precedes the "BUILD FAILED" marker, so it is contained in mainContent.
-        // Re-parsing the raw output here would duplicate several copies of a potentially large buffer.
-        LogContent withoutDebug = super.getMainContent();
+        LogContent withoutDebug = LogContent.of(output).ansiCharsToPlainText().removeDebugPrefix();
 
         // Find failure section
         Pair<LogContent, LogContent> match = withoutDebug.splitOnFirstMatchingLine(FAILURE_PATTERN);
