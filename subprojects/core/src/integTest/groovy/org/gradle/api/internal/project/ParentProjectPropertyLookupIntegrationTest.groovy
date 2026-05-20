@@ -70,72 +70,28 @@ class ParentProjectPropertyLookupIntegrationTest extends AbstractIntegrationSpec
         outputContains("foo: hello")
     }
 
-    def "explicit findProperty(String) on the child project is deprecated when resolved from parent"() {
+    def "explicit #api on the child project is deprecated when resolved from parent"() {
         given:
         buildFile << """
             ext.foo = "hello"
         """
         file("a/build.gradle") << """
-            println("foo: " + findProperty("foo"))
+            println("result: " + $invocation)
         """
 
         when:
-        executer.expectDocumentedDeprecationWarning(explicitApiDeprecation("findProperty()", "property", "foo"))
+        executer.expectDocumentedDeprecationWarning(deprecation)
 
         then:
         succeeds("help")
-        outputContains("foo: hello")
-    }
+        outputContains("result: $expected")
 
-    def "explicit property(String) on the child project is deprecated when resolved from parent"() {
-        given:
-        buildFile << """
-            ext.foo = "hello"
-        """
-        file("a/build.gradle") << """
-            println("foo: " + property("foo"))
-        """
-
-        when:
-        executer.expectDocumentedDeprecationWarning(explicitApiDeprecation("property()", "property", "foo"))
-
-        then:
-        succeeds("help")
-        outputContains("foo: hello")
-    }
-
-    def "explicit getProperty(String) on the child project is deprecated when resolved from parent"() {
-        given:
-        buildFile << """
-            ext.foo = "hello"
-        """
-        file("a/build.gradle") << """
-            println("foo: " + getProperty("foo"))
-        """
-
-        when:
-        executer.expectDocumentedDeprecationWarning(PROPERTY_DEPRECATION)
-
-        then:
-        succeeds("help")
-        outputContains("foo: hello")
-    }
-
-    def "explicit hasProperty(String) on the child project is deprecated when resolved from parent"() {
-        given:
-        buildFile << """
-            ext.foo = "hello"
-        """
-        file("a/build.gradle") << """
-            println("hasFoo: " + hasProperty("foo"))
-        """
-
-        when:
-        executer.expectDocumentedDeprecationWarning(PROPERTY_DEPRECATION)
-
-        then:
-        succeeds("help")
-        outputContains("hasFoo: true")
+        where:
+        api              | invocation             | expected | deprecation
+        "findProperty()" | 'findProperty("foo")'  | "hello"  | explicitApiDeprecation("findProperty()", "property", "foo")
+        "property()"     | 'property("foo")'      | "hello"  | explicitApiDeprecation("property()", "property", "foo")
+        "getProperty()"  | 'getProperty("foo")'   | "hello"  | implicitPropertyDeprecation("foo")
+        "hasProperty()"  | 'hasProperty("foo")'   | "true"   | implicitPropertyDeprecation("foo")
     }
 
     def "implicit method invocation from a child project is deprecated"() {
