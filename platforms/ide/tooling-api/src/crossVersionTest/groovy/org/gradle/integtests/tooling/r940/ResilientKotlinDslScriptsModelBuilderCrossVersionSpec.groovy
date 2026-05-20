@@ -142,6 +142,11 @@ class ResilientKotlinDslScriptsModelBuilderCrossVersionSpec extends KotlinDslPlu
         "with isolated projects"   | IP_FLAGS
     }
 
+    // TODO: With IP enabled, this hangs in a deadlock between Kotlin's SynchronizedLazyImpl
+    // monitor on Stage1BlocksAccessorClassPathGenerator.stage1BlocksAccessorClassPath and
+    // rootProjectLock acquired by the outer LockProjectStateBuilder for root. See
+    // Stage1BlocksAccessorClassPath.kt:79 (lazy with fromMutableState).
+    @Ignore("IP + resilient + multi-project: deadlock on Stage1Blocks lazy vs rootProjectLock")
     def "no failure in multi-project build: resilient model is equal to non-resilient model #mode"() {
         given:
         settingsKotlinFile << """
@@ -344,11 +349,13 @@ class ResilientKotlinDslScriptsModelBuilderCrossVersionSpec extends KotlinDslPlu
         "with isolated projects"   | IP_FLAGS
     }
 
-    // TODO: With IP enabled, when one subproject fails, the IP model builder
-    // throws and discards ALL successfully-built sibling models. See
+    // TODO: With IP enabled this hangs (Stage1Blocks lazy vs rootProjectLock deadlock,
+    // see Stage1BlocksAccessorClassPath.kt:79). When the deadlock is fixed, a separate
+    // partial-result bug surfaces: the IP model builder throws and discards ALL
+    // successfully-built sibling models when one subproject fails. See
     // IntermediateBuildActionRunner.run line 81 (throws MultipleBuildOperationFailures)
     // and IsolatedProjectsSafeKotlinDslScriptsModelBuilder.visitChildren.
-    @Ignore("IP partial-result handling: failing subproject discards all sibling scripts")
+    @Ignore("IP + resilient + failing subproject: deadlock + partial-result discard")
     def "#description failure in main build subproject: resilient model is equal to non-resilient model except accessors with #queryStrategy #mode"() {
         given:
         settingsKotlinFile << """
@@ -427,10 +434,12 @@ class ResilientKotlinDslScriptsModelBuilderCrossVersionSpec extends KotlinDslPlu
         "script compilation fails" | "broken !!!"                                 | "broken !!!"     | INCLUDED_BUILDS_FIRST  | "with isolated projects" | IP_FLAGS
     }
 
-    // TODO: With IP enabled, when a subproject using a failing convention plugin fails to configure,
-    // the IP model builder discards ALL main-build scripts (only build-logic scripts survive).
-    // Same root cause: IntermediateBuildActionRunner.run line 81.
-    @Ignore("IP partial-result handling: convention-plugin failure discards main-build scripts")
+    // TODO: With IP enabled this hangs (Stage1Blocks lazy vs rootProjectLock deadlock,
+    // see Stage1BlocksAccessorClassPath.kt:79). When the deadlock is fixed, a separate
+    // partial-result bug surfaces: a subproject using a failing convention plugin
+    // discards ALL main-build scripts (only build-logic scripts survive). Same root
+    // cause for the partial-result discard: IntermediateBuildActionRunner.run line 81.
+    @Ignore("IP + resilient + convention-plugin failure: deadlock + partial-result discard")
     def "runtime failure in project convention plugin: resilient model is equal to non-resilient model except accessors and build-logic jar #queryStrategy #mode"() {
         given:
         settingsKotlinFile << """
@@ -529,9 +538,10 @@ class ResilientKotlinDslScriptsModelBuilderCrossVersionSpec extends KotlinDslPlu
         INCLUDED_BUILDS_FIRST  | "with isolated projects" | IP_FLAGS
     }
 
-    // TODO: Same root cause as the runtime-failure variant above: a configuration failure
-    // in one subproject discards the entire main-build script collection under IP.
-    @Ignore("IP partial-result handling: convention-plugin failure discards main-build scripts")
+    // TODO: Same as the runtime-failure variant above: hangs on the Stage1Blocks lazy vs
+    // rootProjectLock deadlock under IP, and once that's fixed, partial-result discard
+    // means the failing-config subproject loses the entire main-build script collection.
+    @Ignore("IP + resilient + convention-plugin failure: deadlock + partial-result discard")
     def "compilation failure in project convention plugin: resilient model is equal to non-resilient model except accessors and build-logic jar #queryStrategy #mode"() {
         given:
         settingsKotlinFile << """

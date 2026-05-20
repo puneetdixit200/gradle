@@ -77,7 +77,7 @@ class Stage1BlocksAccessorClassPathGenerator @Inject internal constructor(
 
     private
     val stage1BlocksAccessorClassPath by lazy {
-        buildState.projects.rootProject.forceAccessToMutableState { rootProject ->
+        buildState.projects.rootProject.fromMutableState { rootProject ->
             val buildSrcClassLoaderScope = rootProject.baseClassLoaderScope
             val classLoaderHash = requireNotNull(classLoaderHierarchyHasher.getClassLoaderHash(buildSrcClassLoaderScope.exportClassLoader))
             val versionCatalogAccessors = generateVersionCatalogAccessors(rootProject, buildSrcClassLoaderScope, classLoaderHash)
