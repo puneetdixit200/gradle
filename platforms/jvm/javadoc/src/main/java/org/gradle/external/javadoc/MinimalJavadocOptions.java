@@ -31,7 +31,6 @@ import org.gradle.api.tasks.Optional;
 import org.gradle.api.tasks.PathSensitive;
 import org.gradle.api.tasks.PathSensitivity;
 import org.gradle.internal.instrumentation.api.annotations.ReplacesEagerProperty;
-import org.gradle.internal.instrumentation.api.annotations.ReplacedAccessor;
 import org.gradle.process.ExecSpec;
 import org.jspecify.annotations.Nullable;
 
@@ -39,7 +38,6 @@ import java.io.File;
 import java.io.IOException;
 import java.util.List;
 
-import static org.gradle.internal.instrumentation.api.annotations.ReplacedAccessor.AccessorType.GETTER;
 
 /**
  * Provides the core Javadoc options.
@@ -158,7 +156,7 @@ public interface MinimalJavadocOptions {
     MinimalJavadocOptions verbose();
 
     @Internal
-    @ReplacesEagerProperty(replacedAccessors = @ReplacedAccessor(value = GETTER, name = "isVerbose", originalType = boolean.class))
+    @ReplacesEagerProperty(originalType = boolean.class)
     Provider<Boolean> getVerbose();
 
     /**
@@ -170,7 +168,7 @@ public interface MinimalJavadocOptions {
     MinimalJavadocOptions quiet();
 
     @Input
-    @ReplacesEagerProperty(replacedAccessors = @ReplacedAccessor(value = GETTER, name = "isBreakIterator", originalType = boolean.class))
+    @ReplacesEagerProperty(originalType = boolean.class)
     Property<Boolean> getBreakIterator();
 
     void setBreakIterator(boolean breakIterator);

@@ -29,14 +29,12 @@ import org.gradle.api.tasks.Optional;
 import org.gradle.api.tasks.scala.IncrementalCompileOptions;
 import org.gradle.api.tasks.scala.ScalaForkOptions;
 import org.gradle.internal.instrumentation.api.annotations.ReplacesEagerProperty;
-import org.gradle.internal.instrumentation.api.annotations.ReplacedAccessor;
 import org.jspecify.annotations.Nullable;
 
 import javax.inject.Inject;
 import java.io.Serializable;
 import java.util.List;
 
-import static org.gradle.internal.instrumentation.api.annotations.ReplacedAccessor.AccessorType.GETTER;
 
 /**
  * Options for Scala platform compilation.
@@ -66,7 +64,7 @@ public abstract class BaseScalaCompileOptions implements Serializable {
      * Fail the build on compilation errors.
      */
     @Input
-    @ReplacesEagerProperty(replacedAccessors = @ReplacedAccessor(value = GETTER, name = "isFailOnError", originalType = boolean.class))
+    @ReplacesEagerProperty(originalType = boolean.class)
     public abstract Property<Boolean> getFailOnError();
 
     /** Eager forwarder; see {@link #getFailOnError()}. */
@@ -83,7 +81,7 @@ public abstract class BaseScalaCompileOptions implements Serializable {
      * Generate deprecation information.
      */
     @Console
-    @ReplacesEagerProperty(replacedAccessors = @ReplacedAccessor(value = GETTER, name = "isDeprecation", originalType = boolean.class))
+    @ReplacesEagerProperty(originalType = boolean.class)
     public abstract Property<Boolean> getDeprecation();
 
     /** Eager forwarder; see {@link #getDeprecation()}. */
@@ -100,7 +98,7 @@ public abstract class BaseScalaCompileOptions implements Serializable {
      * Generate unchecked information.
      */
     @Console
-    @ReplacesEagerProperty(replacedAccessors = @ReplacedAccessor(value = GETTER, name = "isUnchecked", originalType = boolean.class))
+    @ReplacesEagerProperty(originalType = boolean.class)
     public abstract Property<Boolean> getUnchecked();
 
     /** Eager forwarder; see {@link #getUnchecked()}. */
@@ -131,7 +129,7 @@ public abstract class BaseScalaCompileOptions implements Serializable {
      * Run optimizations.
      */
     @Input
-    @ReplacesEagerProperty(replacedAccessors = @ReplacedAccessor(value = GETTER, name = "isOptimize", originalType = boolean.class))
+    @ReplacesEagerProperty(originalType = boolean.class)
     public abstract Property<Boolean> getOptimize();
 
     /** Eager forwarder; see {@link #getOptimize()}. */
@@ -164,7 +162,7 @@ public abstract class BaseScalaCompileOptions implements Serializable {
      * - true (always recompile all files)
      */
     @Input
-    @ReplacesEagerProperty(replacedAccessors = @ReplacedAccessor(value = GETTER, name = "isForce", originalType = boolean.class))
+    @ReplacesEagerProperty(originalType = boolean.class)
     public abstract Property<Boolean> getForce();
 
     /** Eager forwarder; see {@link #getForce()}. */
@@ -203,7 +201,7 @@ public abstract class BaseScalaCompileOptions implements Serializable {
      * List files to be compiled.
      */
     @Console
-    @ReplacesEagerProperty(replacedAccessors = @ReplacedAccessor(value = GETTER, name = "isListFiles", originalType = boolean.class))
+    @ReplacesEagerProperty(originalType = boolean.class)
     public abstract Property<Boolean> getListFiles();
 
     /** Eager forwarder; see {@link #getListFiles()}. */
