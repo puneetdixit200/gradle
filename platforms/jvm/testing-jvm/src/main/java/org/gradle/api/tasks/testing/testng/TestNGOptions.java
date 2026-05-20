@@ -326,8 +326,8 @@ public abstract class TestNGOptions extends TestFrameworkOptions {
      */
     @Internal
     @Incubating
-    @ReplacesEagerProperty(// Property is marked as incubating, so a change is not reported as a breaking change
-        binaryCompatibility = BinaryCompatibility.ACCESSORS_KEPT, replacedAccessors = @ReplacedAccessor(value = GETTER, name = "getThreadPoolFactoryClass"))
+    // Property is marked as incubating, so a change is not reported as a breaking change
+    @ReplacesEagerProperty(binaryCompatibility = BinaryCompatibility.ACCESSORS_KEPT)
     public abstract Property<String> getThreadPoolFactoryClass();
 
     /**

@@ -130,9 +130,7 @@ public interface JavaExecSpec extends JavaForkOptions, BaseExecSpec {
      * @since 4.6
      */
     @Nested
-    @ReplacesEagerProperty(replacedAccessors = {
-        @ReplacedAccessor(value = AccessorType.GETTER, name = "getArgumentProviders")
-    })
+    @ReplacesEagerProperty
     ListProperty<CommandLineArgumentProvider> getArgumentProviders();
 
     /**
