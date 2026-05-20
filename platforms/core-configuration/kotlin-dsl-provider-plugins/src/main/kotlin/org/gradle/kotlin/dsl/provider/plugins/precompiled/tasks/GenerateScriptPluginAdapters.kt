@@ -47,7 +47,6 @@ abstract class GenerateScriptPluginAdapters : DefaultTask() {
     @get:IgnoreEmptyDirectories
     @get:PathSensitive(PathSensitivity.RELATIVE)
     @Suppress("unused")
-    internal
     val scriptFiles: Provider<Set<File>>
         get() = scriptPluginFilesOf(plugins)
 

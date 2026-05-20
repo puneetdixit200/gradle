@@ -142,7 +142,6 @@ abstract class GeneratePrecompiledScriptPluginAccessors @Inject internal constru
     @get:IgnoreEmptyDirectories
     @get:PathSensitive(PathSensitivity.RELATIVE)
     @Suppress("unused")
-    internal
     val scriptFiles: Provider<Set<File>>
         get() = scriptPluginFilesOf(plugins)
 
