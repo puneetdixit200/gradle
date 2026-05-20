@@ -37,7 +37,6 @@ import org.gradle.api.internal.artifacts.ivyservice.ivyresolve.strategy.VersionP
 import org.gradle.api.internal.artifacts.ivyservice.ivyresolve.strategy.VersionSelectorScheme;
 import org.gradle.api.internal.attributes.AttributeContainerInternal;
 import org.gradle.api.internal.attributes.AttributesFactory;
-import org.gradle.api.internal.provider.ProviderApiDeprecationLogger;
 import org.gradle.api.model.ObjectFactory;
 import org.gradle.api.provider.Property;
 import org.gradle.api.provider.Provider;
@@ -116,7 +115,7 @@ import static org.gradle.internal.logging.text.StyledTextOutput.Style.UserInput;
  * {@link #getConfiguration()}.
  * <p>
  * The task can also be configured from the command line.
- * For more information please refer to {@link #getEffectiveDependencySpec()}}, {@link #setConfigurationName(String)},
+ * For more information please refer to {@link #getEffectiveDependencySpec()}}, {@link #setConfiguration(String)},
  * {@link #getShowSinglePathToDependency()}, and {@link #getShowingAllVariants()}.
  */
 @DisableCachingByDefault(because = "Produces only non-cacheable console output")
@@ -258,23 +257,14 @@ public abstract class DependencyInsightReportTask extends DefaultTask {
      * <p>
      * This method is exposed to the command line interface. Example usage:
      * <pre>gradle dependencyInsight --configuration runtime --dependency slf4j</pre>
-     *
-     * @since 9.6.0
      */
-    @Incubating
     @Option(option = "configuration", description = "Looks for the dependency in given configuration.")
-    public void setConfigurationName(@Nullable String configurationName) {
+    public void setConfiguration(@Nullable String configurationName) {
         getConfiguration().set(
             configurationName == null
                 ? null
                 : ConfigurationFinder.find(getProject().getConfigurations(), configurationName)
         );
-    }
-
-    @Deprecated
-    public void setConfiguration(@Nullable String configuration) {
-        ProviderApiDeprecationLogger.logDeprecation(AbstractDependencyReportTask.class, "setConfiguration(String)", "getConfiguration()");
-        setConfigurationName(configuration);
     }
 
     /**
