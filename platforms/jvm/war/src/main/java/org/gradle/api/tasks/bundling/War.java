@@ -74,7 +74,7 @@ public abstract class War extends Jar {
 
         CopySpecInternal renameSpec = webInf.addChild();
         renameSpec.into("");
-        renameSpec.from(getWebXmlFile());
+        renameSpec.from((Callable<File>) () -> getWebXmlFile().getAsFile().getOrNull());
         renameSpec.appendCachingSafeCopyAction(new RenamingCopyAction(Transformers.constant("web.xml")));
     }
 
