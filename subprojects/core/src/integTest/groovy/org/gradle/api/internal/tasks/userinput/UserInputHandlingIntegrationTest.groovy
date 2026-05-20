@@ -464,7 +464,10 @@ class UserInputHandlingIntegrationTest extends AbstractUserInputHandlerIntegrati
     def "does not run out of memory when buffering output during user input with parallel execution"() {
         given:
         def subprojectCount = 4
-        def linesPerTask = 50_000
+        // AbstractUserInputRenderer.MEMORY_QUEUE_LIMIT is 2_500; anything beyond that spills to disk.
+        // 8_000 total events (4 × 2_000) gives a ~3x margin while keeping the stdout volume small
+        // enough that the outer integ-test JVM doesn't OOM scraping the captured output.
+        def linesPerTask = 2_000
 
         and:
         withParallel()
@@ -491,7 +494,7 @@ class UserInputHandlingIntegrationTest extends AbstractUserInputHandlerIntegrati
             }
         """
 
-        and: "~80MB of events exceeding the default 64MB heap of the client"
+        and: "enough events to exceed the in-memory buffer and exercise disk overflow"
         (1..subprojectCount).each { i ->
             file("sub$i/build.gradle") << """
                 task verboseTask {
