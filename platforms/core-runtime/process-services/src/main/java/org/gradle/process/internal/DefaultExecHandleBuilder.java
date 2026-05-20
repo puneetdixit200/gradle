@@ -131,11 +131,6 @@ public class DefaultExecHandleBuilder extends AbstractExecHandleBuilder implemen
     }
 
     @Override
-    public void setArgumentProviders(List<CommandLineArgumentProvider> argumentProviders) {
-        delegate.setArgumentProviders(argumentProviders);
-    }
-
-    @Override
     public ProcessForkOptions environment(Map<String, ?> environmentVariables) {
         getEnvironment().putAll(environmentVariables);
         return this;

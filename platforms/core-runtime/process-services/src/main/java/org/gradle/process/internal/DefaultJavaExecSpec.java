@@ -98,8 +98,9 @@ public abstract class DefaultJavaExecSpec extends DefaultJavaForkOptions impleme
 
     // JavaExecSpec setters
     @Override
-    public void setMain(String main) {
+    public JavaExecSpec setMain(String main) {
         getMainClass().set(main);
+        return this;
     }
 
     @Override
@@ -112,11 +113,6 @@ public abstract class DefaultJavaExecSpec extends DefaultJavaForkOptions impleme
         getArgs().empty();
         args(args);
         return this;
-    }
-
-    @Override
-    public void setArgumentProviders(List<CommandLineArgumentProvider> argumentProviders) {
-        getArgumentProviders().set(argumentProviders);
     }
 
     @Override

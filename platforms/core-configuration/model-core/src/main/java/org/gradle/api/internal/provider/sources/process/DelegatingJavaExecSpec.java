@@ -45,8 +45,9 @@ interface DelegatingJavaExecSpec extends DelegatingBaseExecSpec, JavaExecSpec {
     }
 
     @Override
-    default void setMain(String main) {
+    default JavaExecSpec setMain(String main) {
         getDelegate().setMain(main);
+        return this;
     }
 
     @Override
@@ -81,11 +82,6 @@ interface DelegatingJavaExecSpec extends DelegatingBaseExecSpec, JavaExecSpec {
     @Override
     default ListProperty<CommandLineArgumentProvider> getArgumentProviders() {
         return getDelegate().getArgumentProviders();
-    }
-
-    @Override
-    default void setArgumentProviders(List<CommandLineArgumentProvider> argumentProviders) {
-        getDelegate().setArgumentProviders(argumentProviders);
     }
 
     @Override
@@ -193,11 +189,6 @@ interface DelegatingJavaExecSpec extends DelegatingBaseExecSpec, JavaExecSpec {
     @Override
     default ListProperty<CommandLineArgumentProvider> getJvmArgumentProviders() {
         return getDelegate().getJvmArgumentProviders();
-    }
-
-    @Override
-    default void setJvmArgumentProviders(List<CommandLineArgumentProvider> jvmArgumentProviders) {
-        getDelegate().setJvmArgumentProviders(jvmArgumentProviders);
     }
 
     @Override

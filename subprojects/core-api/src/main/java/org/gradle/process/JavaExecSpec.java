@@ -77,7 +77,7 @@ public interface JavaExecSpec extends JavaForkOptions, BaseExecSpec {
     Property<String> getMainClass();
 
     /** Eager forwarder; see {@link #getMainClass()}. */
-    void setMain(String main);
+    JavaExecSpec setMain(String main);
 
     /**
      * Returns the arguments passed to the main class to be executed.
@@ -134,9 +134,6 @@ public interface JavaExecSpec extends JavaForkOptions, BaseExecSpec {
         @ReplacedAccessor(value = AccessorType.GETTER, name = "getArgumentProviders")
     })
     ListProperty<CommandLineArgumentProvider> getArgumentProviders();
-
-    /** Eager forwarder; see {@link #getArgumentProviders()}. */
-    void setArgumentProviders(List<CommandLineArgumentProvider> argumentProviders);
 
     /**
      * Adds elements to the classpath for executing the main class.

@@ -118,11 +118,6 @@ public abstract class DefaultExecSpec extends DefaultProcessForkOptions implemen
     }
 
     @Override
-    public void setArgumentProviders(List<CommandLineArgumentProvider> argumentProviders) {
-        getArgumentProviders().set(argumentProviders);
-    }
-
-    @Override
     public Provider<List<String>> getCommandLine() {
         return getExecutable().zip(getArgs(), (SerializableLambdas.SerializableBiFunction<String, List<String>, List<String>>) (executable, args) -> {
             List<String> allArgs = ExecHandleCommandLineCombiner.getAllArgs(Collections.emptyList(), args, getArgumentProviders().get());

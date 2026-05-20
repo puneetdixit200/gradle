@@ -360,11 +360,6 @@ public abstract class Checkstyle extends AbstractCodeQualityTask implements Repo
         return getIgnoreFailuresProperty();
     }
 
-    /** Eager forwarder; see {@link #getIsIgnoreFailures()}. */
-    public void setIsIgnoreFailures(Boolean isIgnoreFailures) {
-        getIsIgnoreFailures().set(isIgnoreFailures);
-    }
-
     static class IsIgnoreFailuresAdapter {
         @BytecodeUpgrade
         static boolean isIgnoreFailures(Checkstyle task) {

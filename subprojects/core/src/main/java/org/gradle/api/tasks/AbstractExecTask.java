@@ -169,14 +169,6 @@ public abstract class AbstractExecTask<T extends AbstractExecTask> extends Conve
     /**
      * {@inheritDoc}
      */
-    @Override
-    public void setArgumentProviders(List<CommandLineArgumentProvider> argumentProviders) {
-        execSpec.setArgumentProviders(argumentProviders);
-    }
-
-    /**
-     * {@inheritDoc}
-     */
     @Internal
     @Override
     public Provider<List<String>> getCommandLine() {

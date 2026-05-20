@@ -214,11 +214,6 @@ public abstract class CreateStartScripts extends ConventionTask {
         );
     }
 
-    /** Eager forwarder; see {@link #getUnixScript()}. */
-    public void setUnixScript(java.io.File unixScript) {
-        getUnixScript().set(unixScript);
-    }
-
     /**
      * Returns the full path to the Windows script. The target directory is represented by the output directory, the file name is the application name plus the file extension .bat.
      * TODO: This should be Provider[RegularFile], but we don't support such upgrade with @ReplacesEagerProperty
@@ -229,11 +224,6 @@ public abstract class CreateStartScripts extends ConventionTask {
         return getObjectFactory().fileProperty().value(
             getOutputDir().zip(getApplicationName(), (outputDir, applicationName) -> outputDir.file(applicationName + ".bat"))
         );
-    }
-
-    /** Eager forwarder; see {@link #getWindowsScript()}. */
-    public void setWindowsScript(java.io.File windowsScript) {
-        getWindowsScript().set(windowsScript);
     }
 
     /**

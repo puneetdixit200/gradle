@@ -20,7 +20,6 @@ import org.gradle.api.Incubating;
 import org.gradle.api.Project;
 import org.gradle.api.file.ConfigurableFileCollection;
 import org.gradle.api.file.DeleteSpec;
-import org.gradle.api.file.FileCollection;
 import org.gradle.api.internal.ConventionTask;
 import org.gradle.api.provider.Property;
 import org.gradle.internal.file.Deleter;
@@ -69,11 +68,6 @@ public abstract class Delete extends ConventionTask implements DeleteSpec {
     @Destroys
     @ReplacesEagerProperty
     public abstract ConfigurableFileCollection getTargetFiles();
-
-    /** Eager forwarder; see {@link #getTargetFiles()}. */
-    public void setTargetFiles(FileCollection targetFiles) {
-        getTargetFiles().setFrom(targetFiles);
-    }
 
     /**
      * Specifies whether or not symbolic links should be followed during deletion.

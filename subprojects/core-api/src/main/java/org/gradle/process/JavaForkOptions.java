@@ -188,9 +188,6 @@ public interface JavaForkOptions extends ProcessForkOptions {
     @ReplacesEagerProperty
     ListProperty<CommandLineArgumentProvider> getJvmArgumentProviders();
 
-    /** Eager forwarder; see {@link #getJvmArgumentProviders()}. */
-    void setJvmArgumentProviders(List<CommandLineArgumentProvider> jvmArgumentProviders);
-
     /**
      * Returns the bootstrap classpath to use for the process. The default bootstrap classpath for the JVM is used when
      * this classpath is empty.

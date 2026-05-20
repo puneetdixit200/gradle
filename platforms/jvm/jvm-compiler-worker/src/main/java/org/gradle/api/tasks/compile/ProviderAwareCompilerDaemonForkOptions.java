@@ -53,11 +53,6 @@ public abstract class ProviderAwareCompilerDaemonForkOptions extends BaseForkOpt
     @ReplacesEagerProperty(binaryCompatibility = BinaryCompatibility.ACCESSORS_KEPT, replacedAccessors = @ReplacedAccessor(value = GETTER, name = "getJvmArgumentProviders"))
     public abstract ListProperty<CommandLineArgumentProvider> getJvmArgumentProviders();
 
-    /** Eager forwarder; see {@link #getJvmArgumentProviders()}. */
-    public void setJvmArgumentProviders(List<CommandLineArgumentProvider> jvmArgumentProviders) {
-        getJvmArgumentProviders().set(jvmArgumentProviders);
-    }
-
     /**
      * Returns the full set of arguments to use to launch the JVM for the compiler process. This includes arguments to define
      * system properties, the minimum/maximum heap size, and the bootstrap classpath.

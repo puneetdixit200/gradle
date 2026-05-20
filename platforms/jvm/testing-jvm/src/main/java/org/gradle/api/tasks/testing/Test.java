@@ -441,14 +441,6 @@ public abstract class Test extends AbstractTestTask implements JavaForkOptions, 
      * {@inheritDoc}
      */
     @Override
-    public void setJvmArgumentProviders(List<CommandLineArgumentProvider> jvmArgumentProviders) {
-        forkOptions.setJvmArgumentProviders(jvmArgumentProviders);
-    }
-
-    /**
-     * {@inheritDoc}
-     */
-    @Override
     public Test jvmArgs(Iterable<?> arguments) {
         forkOptions.jvmArgs(arguments);
         return this;
@@ -1012,11 +1004,6 @@ public abstract class Test extends AbstractTestTask implements JavaForkOptions, 
     @Nested
     @ReplacesEagerProperty(adapter = TestFrameworkAdapter.class)
     public abstract Property<TestFramework> getTestFramework();
-
-    /** Eager forwarder; see {@link #getTestFramework()}. */
-    public void setTestFramework(TestFramework testFramework) {
-        getTestFramework().set(testFramework);
-    }
 
     /**
      * Do not call this method.

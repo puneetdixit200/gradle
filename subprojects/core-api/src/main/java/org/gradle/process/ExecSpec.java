@@ -120,7 +120,4 @@ public interface ExecSpec extends BaseExecSpec {
         @ReplacedAccessor(value = AccessorType.GETTER, name = "getArgumentProviders")
     })
     ListProperty<CommandLineArgumentProvider> getArgumentProviders();
-
-    /** Eager forwarder; see {@link #getArgumentProviders()}. */
-    void setArgumentProviders(List<CommandLineArgumentProvider> argumentProviders);
 }

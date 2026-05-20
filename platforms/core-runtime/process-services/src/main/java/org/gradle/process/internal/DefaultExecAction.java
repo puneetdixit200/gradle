@@ -221,11 +221,6 @@ public class DefaultExecAction implements ExecAction {
     }
 
     @Override
-    public void setArgumentProviders(List<CommandLineArgumentProvider> argumentProviders) {
-        execSpec.setArgumentProviders(argumentProviders);
-    }
-
-    @Override
     public BaseExecSpec setIgnoreExitValue(boolean ignoreExitValue) {
         execSpec.setIgnoreExitValue(ignoreExitValue);
         return this;

@@ -356,11 +356,6 @@ public abstract class CompileOptions implements Serializable {
     @ReplacesEagerProperty
     public abstract ListProperty<CommandLineArgumentProvider> getCompilerArgumentProviders();
 
-    /** Eager forwarder; see {@link #getCompilerArgumentProviders()}. */
-    public void setCompilerArgumentProviders(List<CommandLineArgumentProvider> compilerArgumentProviders) {
-        getCompilerArgumentProviders().set(compilerArgumentProviders);
-    }
-
     /**
      * Whether to use incremental compilation feature.
      *

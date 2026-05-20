@@ -301,8 +301,9 @@ public class DefaultJavaExecAction implements JavaExecAction {
     }
 
     @Override
-    public void setMain(String main) {
+    public JavaExecSpec setMain(String main) {
         javaExecSpec.setMain(main);
+        return this;
     }
 
     @Override
@@ -315,11 +316,6 @@ public class DefaultJavaExecAction implements JavaExecAction {
     public JavaExecSpec setArgs(Iterable<?> args) {
         javaExecSpec.setArgs(args);
         return this;
-    }
-
-    @Override
-    public void setArgumentProviders(List<CommandLineArgumentProvider> argumentProviders) {
-        javaExecSpec.setArgumentProviders(argumentProviders);
     }
 
     @Override
@@ -356,11 +352,6 @@ public class DefaultJavaExecAction implements JavaExecAction {
     @Override
     public void setJvmArgs(Iterable<?> arguments) {
         javaExecSpec.setJvmArgs(arguments);
-    }
-
-    @Override
-    public void setJvmArgumentProviders(List<CommandLineArgumentProvider> jvmArgumentProviders) {
-        javaExecSpec.setJvmArgumentProviders(jvmArgumentProviders);
     }
 
     @Override

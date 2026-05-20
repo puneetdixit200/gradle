@@ -195,6 +195,22 @@ public abstract class DependencyInsightReportTask extends DefaultTask {
     }
 
     /**
+     * Configures the dependency to show the report for via a notation parsed into a {@link Spec}.
+     * Supported notations: a dependency module identifier (e.g. {@code "org.slf4j:slf4j-api"}), a name fragment, or a {@link Spec}.
+     * @deprecated use {@link #getDependencyNotation()} for string notations or {@link #dependencySpec(Spec)} for a {@link Spec} instead
+     */
+    @Deprecated
+    public void setDependencySpec(@Nullable Object dependencyInsightNotation) {
+        DeprecationLogger.deprecateMethod(DependencyInsightReportTask.class, "setDependencySpec(Object)")
+            .replaceWith("getDependencyNotation()/dependencySpec(Spec<DependencyResult>)")
+            .willBeRemovedInGradle10()
+            .undocumented()
+            .nagUser();
+
+        dependencySpec(DependencyResultSpecNotationConverter.parser().parseNotation(dependencyInsightNotation));
+    }
+
+    /**
      * The dependency spec selects the dependency (or dependencies if multiple matches found) to show the report for.
      * The spec receives an instance of {@link DependencyResult} as parameter.
      * @since 9.6.0
@@ -220,11 +236,6 @@ public abstract class DependencyInsightReportTask extends DefaultTask {
     @Optional
     @Option(option = "dependency", description = "Shows the details of given dependency.")
     public abstract Property<String> getDependencyNotation();
-
-    /** Eager forwarder; see {@link #getDependencyNotation()}. */
-    public void setDependencyNotation(String dependencyNotation) {
-        getDependencyNotation().set(dependencyNotation);
-    }
 
     /**
      * Configuration to look the dependency in

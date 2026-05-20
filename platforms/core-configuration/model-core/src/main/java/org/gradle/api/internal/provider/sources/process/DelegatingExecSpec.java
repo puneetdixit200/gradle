@@ -91,10 +91,5 @@ interface DelegatingExecSpec extends DelegatingBaseExecSpec, ExecSpec {
     }
 
     @Override
-    default void setArgumentProviders(List<CommandLineArgumentProvider> argumentProviders) {
-        getDelegate().setArgumentProviders(argumentProviders);
-    }
-
-    @Override
     ExecSpec getDelegate();
 }

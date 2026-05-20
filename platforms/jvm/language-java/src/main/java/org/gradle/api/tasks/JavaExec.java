@@ -426,8 +426,9 @@ public abstract class JavaExec extends ConventionTask implements JavaExecSpec {
      * {@inheritDoc}
      */
     @Override
-    public void setMain(String main) {
+    public JavaExec setMain(String main) {
         getMainClass().set(main);
+        return this;
     }
 
     /**
@@ -503,14 +504,6 @@ public abstract class JavaExec extends ConventionTask implements JavaExecSpec {
     @Override
     public ListProperty<CommandLineArgumentProvider> getArgumentProviders() {
         return javaExecSpec.getArgumentProviders();
-    }
-
-    /**
-     * {@inheritDoc}
-     */
-    @Override
-    public void setArgumentProviders(List<CommandLineArgumentProvider> argumentProviders) {
-        javaExecSpec.setArgumentProviders(argumentProviders);
     }
 
     /**
@@ -781,14 +774,6 @@ public abstract class JavaExec extends ConventionTask implements JavaExecSpec {
     @Override
     public ListProperty<CommandLineArgumentProvider> getJvmArgumentProviders() {
         return javaExecSpec.getJvmArgumentProviders();
-    }
-
-    /**
-     * {@inheritDoc}
-     */
-    @Override
-    public void setJvmArgumentProviders(List<CommandLineArgumentProvider> jvmArgumentProviders) {
-        javaExecSpec.setJvmArgumentProviders(jvmArgumentProviders);
     }
 
     /**

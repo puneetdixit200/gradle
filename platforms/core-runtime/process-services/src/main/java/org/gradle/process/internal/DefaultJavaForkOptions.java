@@ -173,11 +173,6 @@ public class DefaultJavaForkOptions extends DefaultProcessForkOptions implements
     }
 
     @Override
-    public void setJvmArgumentProviders(List<CommandLineArgumentProvider> jvmArgumentProviders) {
-        getJvmArgumentProviders().set(jvmArgumentProviders);
-    }
-
-    @Override
     public MapProperty<String, Object> getSystemProperties() {
         return systemProperties;
     }
